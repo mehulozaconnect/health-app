@@ -678,3 +678,65 @@ function insAsk3(R, LK, F, ak) {
     .then(function () { INS_BUSY = false; if (cur.name === 'ins') rerender(); });
 }
 ACT.insOpen = function (el) { var a = el.getAttribute('data-a'); INS.open = INS.open === a ? '' : a; rerender(); };
+
+/* ========== Today so far: what is good and what needs fixing, judged against the time of day ========== */
+function kPace(m) { /* share of the day's food you'd normally have eaten by this minute */
+  var T = [[0, 0], [7 * 60, 0], [10 * 60, 0.2], [13 * 60, 0.3], [14 * 60 + 30, 0.55], [17 * 60, 0.6], [18 * 60 + 30, 0.7], [20 * 60, 0.8], [21 * 60 + 30, 1], [24 * 60, 1]];
+  for (var i = 1; i < T.length; i++) if (m <= T[i][0]) { var a = T[i - 1], b = T[i]; return a[1] + (b[1] - a[1]) * (m - a[0]) / Math.max(1, b[0] - a[0]); }
+  return 1;
+}
+function todayCard(F) {
+  var k = today(), A = dayA(k), now = new Date(), m = now.getHours() * 60 + now.getMinutes(), pace = kPace(m), good = [], bad = [], next = '';
+  var left = Math.round(A.bud - A.kcal), d = dayIf(k) || {};
+  /* food so far */
+  if (!A.n) { if (m > 10 * 60) bad.push('Nothing logged yet today'); }
+  else {
+    if (A.kcal > A.bud * 1.05) bad.push('Already ' + n0(A.kcal - A.bud) + ' kcal over budget');
+    else if (A.kcal > A.bud * (pace + 0.2)) bad.push('Ahead of pace: ' + n0(A.kcal) + ' of ' + n0(A.bud) + ' kcal eaten by ' + hmm(m));
+    else if (m >= 14 * 60 && A.kcal < A.bud * Math.max(0, pace - 0.3)) bad.push('Eaten only ' + n0(A.kcal) + ' kcal so far; you\'ll be hungry tonight');
+    else good.push('Calories on track: ' + n0(A.kcal) + ' of ' + n0(A.bud) + ' kcal');
+    var pp = A.p / Math.max(1, A.pt);
+    if (pp >= Math.min(1, pace) * 0.85) good.push('Protein on pace: ' + Math.round(A.p) + ' of ' + A.pt + ' g');
+    else if (m >= 12 * 60) bad.push('Protein behind: ' + Math.round(A.p) + ' of ' + A.pt + ' g');
+    if (A.na > A.nalim) bad.push('Salt over limit: ' + n0(A.na) + ' mg' + (A.items.length ? ' (' + esc(A.items.slice().sort(function (x, y) { return iv(y, 'na') - iv(x, 'na'); })[0].n) + ')' : ''));
+    else if (A.na > A.nalim * Math.max(0.6, pace + 0.15)) bad.push('Salt running high: ' + n0(A.na) + ' of ' + n0(A.nalim) + ' mg');
+    else good.push('Salt low: ' + n0(A.na) + ' of ' + n0(A.nalim) + ' mg');
+    if (A.avoid.length) bad.push('Avoid-list food: ' + A.avoid.join(', '));
+    if (A.fried) bad.push('Fried food ' + A.fried + '×');
+    if (A.first != null) (A.first <= 10 * 60 ? good : bad).push(A.first <= 10 * 60 ? 'Breakfast on time (' + hmm(A.first) + ')' : 'Late first meal (' + hmm(A.first) + ')');
+    if (A.su > 25) bad.push('Added sugar ' + Math.round(A.su) + ' g (limit 25)');
+  }
+  /* movement */
+  if (A.actMin >= 30 || (A.steps || 0) >= 8000) good.push('Moved ' + A.actMin + ' min' + (A.steps ? ' · ' + n0(A.steps) + ' steps' : ''));
+  else if (m >= 17 * 60) bad.push('Only ' + A.actMin + ' active min so far' + (A.steps ? ' · ' + n0(A.steps) + ' steps' : ''));
+  /* water */
+  var wp = waterPace();
+  if (A.water >= wp * 0.85 && A.water > 0) good.push('Water on pace: ' + n0(A.water) + ' ml');
+  else if (wp > 500) bad.push('Water behind: ' + n0(A.water) + ' of ' + n0(wp) + ' ml by now');
+  /* last night, BP */
+  var sl = sleepFor(k); if (sl && sl.score != null) (sl.score >= 70 ? good : bad).push('Last night\'s sleep ' + sl.score);
+  var bp = merged('bp').filter(function (x) { return dkey(new Date(x.t)) === k; }).pop();
+  if (bp) (bp.sys < 130 && bp.dia < 85 ? good : bad).push('BP today ' + bp.sys + '/' + bp.dia);
+  /* what to do with the rest of the day */
+  if (m < 22 * 60) {
+    if (left > 150 && (!d.meals || !(d.meals.dinner || []).length) && m >= 15 * 60) next = 'Dinner by 9 pm, about ' + n0(Math.min(left, 600)) + ' kcal' + (A.p < A.pt * 0.7 ? ' with dal or paneer for protein' : '') + '.';
+    else if (left <= 150 && A.n) next = 'Budget nearly used: keep the rest light (salad, chaas, fruit).';
+    if (A.actMin < 30 && (A.steps || 0) < 8000) next += (next ? ' ' : '') + 'A ' + Math.max(15, 30 - A.actMin) + '-minute walk' + (m >= 18 * 60 ? ' after dinner' : ' today') + '.';
+  }
+  var fdone = F ? F.test(A) : null;
+  return '<section class="c itd"><div class="row sb"><div><div class="l">Today so far · ' + hmm(m) + '</div><b class="m18" style="color:' + scol(A.score) + '">' + (A.score == null ? 'Just starting' : grade(A.score)[0] + ' so far') + '</b></div><b class="m22" style="color:' + scol(A.score) + '">' + (A.score == null ? '—' : A.score) + '</b></div>' +
+    (F ? '<div class="itdf' + (fdone === true ? ' ok' : '') + '">' + (fdone === true ? '✓ Focus done: ' : 'Focus: ') + esc(F.t) + '</div>' : '') +
+    (good.length ? '<div class="itdh ok">Good so far</div>' + good.map(function (x) { return '<div class="insf ok">' + icon('check', 16) + '<span>' + x + '</span></div>'; }).join('') : '') +
+    (bad.length ? '<div class="itdh bad">Needs attention</div>' + bad.map(function (x) { return '<div class="insf bad">' + icon('warn', 16) + '<span>' + x + '</span></div>'; }).join('') : '') +
+    (next ? '<div class="inshow">' + icon('spark', 16) + '<span><b>Rest of today:</b> ' + esc(next) + '</span></div>' : '') + '</section>';
+}
+(function () {
+  var base = ROUTES.ins;
+  ROUTES.ins = function () {
+    var h = base(), keys = periodDays(INS.p), R = periodA(keys), F = focusFor(R, drags(R));
+    h = h.replace(/<div class="itoday">[\s\S]*?<\/div>$/, '');
+    var at = h.indexOf('<section class="c"><h2>How your');
+    var card = todayCard(F);
+    return at > 0 ? h.slice(0, at) + card + h.slice(at) : h + card;
+  };
+})();
