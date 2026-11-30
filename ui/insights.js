@@ -25,7 +25,7 @@ function dayA(k) {
   var key = k + '|' + MV; if (IDC[key]) return IDC[key];
   var items = dayItems(k), t = dayTotals(k), b = budgetFor(k), tg = macroTargets(), d = dayIf(k) || {};
   var meals = MEALS.filter(function (m) { return ((d.meals || {})[m[0]] || []).length; }).length;
-  var A = { k: k, n: items.length, meals: meals, kcal: t.kcal, bud: b.total, earned: b.earned, p: t.p, pt: tg.p, fi: t.fi, fit: tg.fi || 30, na: t.na, nalim: DB.bpplan ? 1500 : (tg.na || 2000), su: t.su, sut: tg.su || 25, items: items };
+  var A = { k: k, n: items.length, meals: meals, kcal: t.kcal, bud: Math.round(b.base + b.earned * 0.5 - (b.carry || 0)), earned: b.earned, p: t.p, pt: tg.p, fi: t.fi, fit: tg.fi || 30, na: t.na, nalim: DB.bpplan ? 1500 : (tg.na || 2000), su: t.su, sut: tg.su || 25, items: items };
   A.logged = meals >= 2 || t.kcal >= b.total * 0.4;
   var times = items.map(function (x) { return x.t; }).filter(Boolean).map(function (x) { var dd = new Date(x); return dd.getHours() * 60 + dd.getMinutes(); });
   A.first = times.length ? Math.min.apply(null, times) : null; A.last = times.length ? Math.max.apply(null, times) : null;
@@ -425,7 +425,7 @@ ACT.insTap = function (el) {
 var IW = 340;
 function ibars(id, vals, opt) {
   /* vals: [{v, label, col}]; opt: {max, line, lineLab, H, fmt} */
-  var H = opt.H || 130, n = vals.length, bw = IW / Math.max(1, n), max = opt.max || Math.max.apply(null, vals.map(function (x) { return x.v || 0; }).concat([opt.line || 0, 1])) * 1.12, every = Math.ceil(n / 8), y = function (v) { return H - v / max * H; };
+  var H = opt.H || 130, n = vals.length, bw = IW / Math.max(1, n), max = opt.max || Math.max.apply(null, vals.map(function (x) { return x.v || 0; }).concat([opt.line || 0, 1], (opt.path || []).map(function (v) { return v || 0; }))) * 1.12, every = Math.ceil(n / 8), y = function (v) { return H - v / max * H; };
   var s = '<svg viewBox="0 0 ' + IW + ' ' + (H + 18) + '" class="isvg" role="img">';
   if (opt.line) s += '<line x1="0" x2="' + IW + '" y1="' + y(opt.line) + '" y2="' + y(opt.line) + '" class="iline"/>';
   if (opt.path) s += '<path d="' + opt.path.map(function (v, i) { return v == null ? '' : (i && opt.path[i - 1] != null ? 'L' : 'M') + (i * bw + bw / 2) + ' ' + y(v); }).join(' ') + '" class="ipath"/>';
@@ -518,3 +518,163 @@ function insCharts(R, D, PT) {
   }
   return out;
 }
+
+/* ========== v3: one connected story — outcome, how your week connects, one focus, four areas ========== */
+var PER3 = [['7', 'Week', 'week'], ['30', 'Month', 'month'], ['90', '3 months', '3 months'], ['365', 'Year', 'year']];
+if (!PER3.some(function (p) { return p[0] === INS.p; })) INS.p = '7';
+INS.open = INS.open || '';
+var SC_OK = '#1f8a4c', SC_WARN = '#c26a12', SC_BAD = '#d03b4a';
+function scol(s) { return s == null ? 'var(--mute)' : s >= 70 ? SC_OK : s >= 55 ? SC_WARN : SC_BAD; }
+function spark(vals, col) {
+  var v = vals.filter(function (x) { return x != null; }); if (v.length < 2) return '<svg viewBox="0 0 100 30" class="isp"></svg>';
+  var mn = Math.min.apply(null, v), mx = Math.max.apply(null, v), rg = mx - mn || 1, n = vals.length, pts = [];
+  vals.forEach(function (x, i) { if (x != null) pts.push((i / Math.max(1, n - 1) * 96 + 2).toFixed(1) + ',' + (26 - (x - mn) / rg * 22).toFixed(1)); });
+  return '<svg viewBox="0 0 100 30" class="isp" aria-hidden="true"><polyline points="' + pts.join(' ') + '" fill="none" stroke="' + col + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+function bpOf(keys) { var t0 = fromKey(keys[0]).getTime(), t1 = fromKey(keys[keys.length - 1]).getTime() + 864e5, r = merged('bp').filter(function (x) { return x.t >= t0 && x.t < t1; }); return r.length ? { s: Math.round(avg(r, function (x) { return x.sys; })), d: Math.round(avg(r, function (x) { return x.dia; })), n: r.length } : null; }
+function lc1(t) { return /^[A-Z]{2}/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1); }
+function sleepAfter(a) { var s = sleepFor(addDays(a.k, 1)); return s ? s.score : null; }
+
+/* the links between what you did and what happened */
+function links(R, PV) {
+  var L = R.logged, out = [], per = R.actMin / R.n, bp = bpOf(R.keys), pb = PV ? bpOf(PV.keys) : null;
+  var g = function (good, did, res, w) { out.push({ good: good, did: did, res: res, w: w }); };
+  /* movement → BP */
+  var bpRes = bp && pb ? 'BP ' + bp.s + '/' + bp.d + (bp.s < pb.s ? ', down from ' : bp.s > pb.s ? ', up from ' : ', same as ') + pb.s + '/' + pb.d : bp ? 'BP averaging ' + bp.s + '/' + bp.d : null;
+  if (R.actDays >= R.n * 0.6) g(true, (per >= 45 ? 'Walked and moved ' : 'Active ') + Math.round(per) + ' min a day', bpRes || 'Movement score ' + Math.round(R.move || 0) + ', ' + R.actDays + ' of ' + R.n + ' days', 3);
+  else g(false, 'Active only ' + Math.round(per) + ' min a day (' + R.actDays + ' of ' + R.n + ' days)', bpRes ? bpRes + '; walking is your best BP medicine' : 'Lost about ' + Math.round((100 - (R.move || 0)) * 0.25) + ' points a day', 3);
+  /* late dinners → sleep */
+  var late = L.filter(function (a) { return a.last >= 22 * 60; }), early = L.filter(function (a) { return a.last != null && a.last < 21 * 60 + 30; });
+  var sl = avg(late, sleepAfter), se = avg(early, sleepAfter);
+  if (R.late >= 2) g(false, 'Dinner after 10 pm on ' + R.late + (R.late === 1 ? ' night' : ' nights'), sl != null && se != null && late.length >= 2 && early.length >= 2 && se > sl ? 'Sleep ' + Math.round(sl) + ' on those nights; ' + Math.round(se) + ' on early nights' : R.sleep != null ? 'Sleep score ' + Math.round(R.sleep) : 'Harder to digest and sleep', 2);
+  else if (L.length >= 3 && R.sleep != null) g(true, 'Dinner before 10 pm on ' + (L.length - R.late) + ' of ' + L.length + ' days', 'Sleep score ' + Math.round(R.sleep), 1);
+  /* protein → hunger */
+  if (L.length) {
+    var tc = freq(R, /\btea\b|chai|coffee/i), cups = tc.n / L.length;
+    if (R.p < 80) g(false, 'Protein only ' + (R.p < 60 ? 'half' : Math.round(R.p) + '%') + ' of what you need', cups >= 1.5 ? 'Hungry evenings: ' + n1(cups) + ' teas or coffees a day' : 'Less full between meals, slower recovery from walks', 2);
+    else g(true, 'Protein ' + Math.round(R.p) + '% of what you need', 'Fuller for longer, steadier energy', 1);
+    /* calories → weight */
+    var dk = R.kcal - R.bud, wt = R.wt && R.wt[0] !== R.wt[1] ? (R.wt[1] - R.wt[0] > 0 ? 'Weight +' : 'Weight ') + n1(R.wt[1] - R.wt[0]) + ' kg' : null;
+    if (dk > R.bud * 0.1) g(false, 'Ate ' + n0(dk) + ' kcal a day over budget', wt || 'Over budget on ' + R.over + ' of ' + L.length + ' days', 3);
+    else if (dk < -R.bud * 0.25) g(false, 'Ate only ' + n0(R.kcal) + ' kcal a day, ' + n0(-dk) + ' under budget', 'Tired and hungry later; leads to late snacking', 2);
+    else g(true, 'Ate close to budget (' + n0(R.kcal) + ' kcal a day)', wt || 'Steady weight', 1);
+    /* salt → BP */
+    var salty = L.filter(function (a) { return a.na > a.nalim; }), low = L.filter(function (a) { return a.na <= a.nalim; });
+    var bpN = function (a) { var t0 = fromKey(addDays(a.k, 1)).getTime(), r = merged('bp').filter(function (x) { return x.t >= t0 && x.t < t0 + 864e5; }); return r.length ? avg(r, function (x) { return x.sys; }) : null; };
+    var bs = avg(salty, bpN), bl = avg(low, bpN);
+    if (R.saltOver >= 2) g(false, 'Salt over limit on ' + R.saltOver + ' days' + (R.topNa[0] ? ' (mostly ' + R.topNa[0][0] + ')' : ''), bs != null && bl != null && bs > bl ? 'Next-day BP ' + Math.round(bs) + ' vs ' + Math.round(bl) + ' after low-salt days' : 'Raises BP the next day', 2);
+    else if (L.length >= 3) g(true, 'Salt within limit (' + n0(R.na) + ' mg a day)', 'Easier on your BP', 1);
+  }
+  var good = out.filter(function (x) { return x.good; }).sort(function (a, b) { return b.w - a.w; }), bad = out.filter(function (x) { return !x.good; }).sort(function (a, b) { return b.w - a.w; });
+  return good.slice(0, 2).concat(bad.slice(0, 3)).slice(0, 4);
+}
+/* the single focus, and how to tick it off each day */
+function focusFor(R, D) {
+  var top = D[0]; if (!top) return null;
+  var k = top[0], pts = Math.round(top[1]), L = R.logged, f;
+  if (k === 'Calories on budget') f = R.kcal > R.bud ? { t: 'Stay within your budget', why: 'You ate ' + n0(R.kcal - R.bud) + ' kcal a day too much. Take smaller portions of ' + ((R.topK[0] || [''])[0] || 'your biggest meal') + '.', test: function (a) { return a.kcal <= a.bud * 1.1; } }
+    : { t: 'Eat enough: about ' + n0(R.bud) + ' kcal', why: 'You ate only ' + n0(R.kcal) + ' a day. Add dal and roasted chana to lunch and dinner.', test: function (a) { return a.kcal >= a.bud * 0.8; } };
+  else if (k === 'Protein') { var tg = L.length ? L[0].pt : 84; f = { t: 'Get ' + tg + ' g protein a day', why: 'You get about ' + Math.round(R.p / 100 * tg) + ' g. A katori of dal at lunch and dinner plus a fistful of roasted chana adds about 25 g.', test: function (a) { return a.p >= a.pt * 0.9; } }; }
+  else if (k === 'Fibre') f = { t: 'Salad or sabzi with every meal', why: 'Fibre is ' + Math.round(R.fi) + ' g a day; you need ' + R.fit + ' g. It steadies BP and sugar.', test: function (a) { return a.fi >= a.fit * 0.8; } };
+  else if (k === 'Salt') f = { t: 'Keep salt under ' + n0(R.nalim) + ' mg', why: 'Over the limit on ' + R.saltOver + ' days' + (R.topNa[0] ? ', mostly from ' + R.topNa[0][0] : '') + '. Skip pickle and papad.', test: function (a) { return a.na <= a.nalim; } };
+  else if (k === 'Added sugar') f = { t: 'Added sugar under 25 g', why: 'You average ' + Math.round(R.su) + ' g. Halve the sugar in tea.', test: function (a) { return a.su <= 25; } };
+  else if (k === 'Avoid foods') f = { t: 'Nothing from your avoid list', why: (R.avoid[0] ? R.avoid[0][0] + ' came up ' + R.avoid[0][1] + ' times. ' : '') + 'Each one costs 5 points.', test: function (a) { return !a.avoid.length; } };
+  else if (k === 'Movement') f = { t: 'Walk 30 minutes a day', why: 'You average ' + Math.round(R.actMin / R.n) + ' minutes. A brisk walk after dinner is the best thing for your BP.', test: function (a) { return a.actMin >= 30 || (a.steps || 0) >= 8000; } };
+  else if (k === 'Sleep') f = R.late ? { t: 'Finish dinner by 9 pm', why: 'It fixes sleep and the late snacking. Dinner was after 10 pm on ' + R.late + ' nights.', test: function (a) { return a.last != null ? a.last < 21 * 60 + 15 : null; } }
+    : { t: 'Sleep 7 hours, same time each night', why: 'Your sleep score averages ' + Math.round(R.sleep) + '.', test: function (a) { return a.sleep != null ? a.sleep >= 70 : null; } };
+  else if (k === 'Water') f = { t: 'Drink ' + Math.round((DB.settings.water.goal || 2500) / 250) + ' glasses of water', why: 'A glass on waking, one before each meal and one mid-afternoon.', test: function (a) { return a.wat != null ? a.water >= (DB.settings.water.goal || 2500) : null; } };
+  else f = { t: 'More fruit and vegetables', why: 'Your DASH score is ' + Math.round(R.dash || 0) + '. Two fruits and a katori of sabzi with every meal gets you to 70.', test: function (a) { return a.dash != null ? a.dash >= 70 : a.fried === 0; } };
+  f.pts = pts; return f;
+}
+function focusWeek(f) {
+  var k0 = today(), mon = addDays(k0, -((fromKey(k0).getDay() + 6) % 7)), h = '';
+  for (var i = 0; i < 7; i++) {
+    var k = addDays(mon, i), a = k <= k0 ? dayA(k) : null, r = a && (a.logged || a.actMin || a.sleep != null || a.wat != null) ? f.test(a) : null;
+    h += '<div><i class="' + (r === true ? 'ok' : r === false && k < k0 ? 'no' : '') + '">' + (r === true ? '✓' : r === false && k < k0 ? '✕' : '·') + '</i>' + DOW[fromKey(k).getDay()] + '</div>';
+  }
+  return '<div class="fdots">' + h + '</div>';
+}
+function tileStatus(area, R, D, bp, pb) {
+  var fd = D.filter(function (d) { return ['Calories on budget', 'Protein', 'Fibre', 'Salt', 'Added sugar', 'DASH balance', 'Food quality', 'Avoid foods'].indexOf(d[0]) >= 0; })[0];
+  var lab = { 'Calories on budget': R.kcal > R.bud ? 'Eating over budget' : 'Eating too little', 'Protein': 'Too little protein', 'Fibre': 'Too little fibre', 'Salt': 'Too much salt', 'Added sugar': 'Too much sugar', 'DASH balance': 'Need more fruit and veg', 'Food quality': 'Too much fried food', 'Avoid foods': 'Avoid-list foods' };
+  if (area === 'food') return R.food == null ? 'Log meals to see' : R.food >= 80 ? 'Eating well' : fd ? lab[fd[0]] : 'Fair';
+  if (area === 'move') return R.move == null ? 'No activity yet' : (R.move >= 85 ? 'Excellent, ' : R.move >= 60 ? 'Good, ' : 'Low, ') + R.actDays + ' of ' + R.n + ' days';
+  if (area === 'sleep') return R.sleep == null ? 'No sleep data' : R.sleep >= 80 ? 'Sleeping well' : R.late >= 2 ? 'Late dinners cost you' : 'Could be better';
+  if (area === 'bp') return !bp ? 'Log BP to see' : pb ? (bp.s < pb.s ? 'Improving, −' + (pb.s - bp.s) : bp.s > pb.s ? 'Rising, +' + (bp.s - pb.s) : 'Steady') + ' vs before' : bp.s < 130 ? 'In a good range' : 'Above 130, keep at it';
+}
+function areaDetail(area, R, B) {
+  var L = R.logged, unit = R.n <= 31 ? 'day' : R.n <= 190 ? 'week' : 'month';
+  if (area === 'food') {
+    var kv = B.map(function (b) { return avg(b.days.filter(function (a) { return a.logged; }), function (a) { return a.kcal; }); }), bv = B.map(function (b) { return avg(b.days.filter(function (a) { return a.logged; }), function (a) { return a.bud; }); });
+    var P = L.reduce(function (s, a) { var t = dayTotals(a.k); s.p += t.p * 4; s.c += t.c * 4; s.f += t.f * 9; return s; }, { p: 0, c: 0, f: 0 }), tot = P.p + P.c + P.f || 1;
+    var head2 = !L.length ? 'No meals logged' : R.kcal > R.bud * 1.1 ? 'You ate over budget most days' : R.kcal < R.bud * 0.8 ? 'You ate under budget most days' : 'You ate close to budget';
+    return '<div class="iq">' + head2 + '</div>' + ibars('fk', B.map(function (b, i) { var v = kv[i], bd = bv[i]; return { v: v, label: b.label, col: v == null ? '' : v > bd * 1.1 ? SC_BAD : v < bd * 0.8 ? '#f0a23b' : '#7A5AF8' }; }), { path: bv }) +
+      '<div class="ileg"><span><i style="background:#7A5AF8"></i>On budget</span><span><i style="background:' + SC_BAD + '"></i>Over</span><span><i style="background:#f0a23b"></i>Too low</span><span><i class="ln"></i>Budget</span></div>' +
+      '<div class="idet" id="id-fk">Tap a bar for that ' + unit + '.</div>' +
+      '<div class="imac">' + [['Protein', P.p / tot, '18–25%', '#7A5AF8'], ['Carbs', P.c / tot, '45–60%', '#F59E0B'], ['Fat', P.f / tot, '20–30%', '#EC4899']].map(function (x) { return '<div><span>' + x[0] + ' <small>aim ' + x[2] + '</small></span><b>' + Math.round(x[1] * 100) + '%</b><i style="width:' + Math.round(x[1] * 100) + '%;background:' + x[3] + '"></i></div>'; }).join('') + '</div>' +
+      (L.length ? '<p class="p mt">' + n0(R.kcal) + ' kcal a day against ' + n0(R.bud) + ', salt ' + n0(R.na) + ' mg' + (R.topNa[0] ? ' (most from ' + esc(R.topNa[0][0]) + ')' : '') + ', protein ' + Math.round(R.p) + '% of need.</p>' : '') +
+      '<button class="lnk" data-act="go" data-to="foodcal">Open any day in Food history</button>' + (INSD.fk = B.map(function (b, i) { return kv[i] == null ? '<b>' + b.long + '</b>: no food logged' : '<b>' + b.long + '</b>: ' + n0(kv[i]) + ' of ' + n0(bv[i]) + ' kcal'; }), '');
+  }
+  if (area === 'move') {
+    var mv = B.map(function (b) { return avg(b.days, function (a) { return a.actMin; }); });
+    INSD.fm = B.map(function (b, i) { return '<b>' + b.long + '</b>: ' + Math.round(mv[i] || 0) + ' active minutes'; });
+    return '<div class="iq">' + (R.actDays >= R.n * 0.7 ? 'You moved most days' : 'You moved on ' + R.actDays + ' of ' + R.n + ' days') + '</div>' + ibars('fm', B.map(function (b, i) { return { v: mv[i], label: b.label, col: (mv[i] || 0) >= 30 ? SC_OK : '#f0a23b' }; }), { line: 30, lineLab: '30 min' }) + '<div class="idet" id="id-fm">Tap a bar for that ' + unit + '.</div><p class="p mt">Bars over the 30-minute line count as active. Start walks from Exercise → Walk so steps and km are counted.</p>';
+  }
+  if (area === 'sleep') {
+    var sv = B.map(function (b) { return avg(b.days, function (a) { return a.sleep; }); });
+    INSD.fs = B.map(function (b, i) { return '<b>' + b.long + '</b>: sleep score ' + (sv[i] == null ? '–' : Math.round(sv[i])); });
+    var dn = avg(L.filter(function (a) { return a.last != null; }), function (a) { return a.last; });
+    return '<div class="iq">' + (R.sleep == null ? 'No sleep data yet' : 'Sleep score ' + Math.round(R.sleep) + ' on average') + '</div>' + ibars('fs', B.map(function (b, i) { return { v: sv[i], label: b.label, col: scol(sv[i]) }; }), { max: 100, line: 70, lineLab: 'Good 70' }) + '<div class="idet" id="id-fs">Tap a bar for that ' + unit + '.</div>' +
+      '<p class="p mt">' + (dn != null ? 'Your last meal is usually at ' + hmm(dn) + '. ' : '') + 'Eating 2–3 hours before bed gives deeper sleep. Sleep comes from your Galaxy Watch.</p>';
+  }
+  if (area === 'bp') {
+    var bpv = B.map(function (b) { var r = bpOf(b.days.map(function (a) { return a.k; })); return r ? r.s : null; });
+    INSD.fb = B.map(function (b, i) { var r = bpOf(b.days.map(function (a) { return a.k; })); return '<b>' + b.long + '</b>: ' + (r ? r.s + '/' + r.d + ' (' + r.n + ' readings)' : 'no reading'); });
+    return '<div class="iq">How your BP moved</div>' + ibars('fb', B.map(function (b, i) { return { v: bpv[i] == null ? null : bpv[i] - 90, label: b.label, col: bpv[i] == null ? '' : bpv[i] < 130 ? SC_OK : bpv[i] < 140 ? '#f0a23b' : SC_BAD }; }), { max: 70, line: 40, lineLab: 'Target 130' }) + '<div class="idet" id="id-fb">Tap a bar for that ' + unit + '.</div>' +
+      '<p class="p mt">Bars show the top number. Under 130 is your target. Walking, less salt and earlier dinners bring it down.</p>';
+  }
+  return '';
+}
+ROUTES.ins = function () {
+  var keys = periodDays(INS.p), R = periodA(keys), PV = periodA(prevKeys(keys)), D = drags(R), P3 = PER3.filter(function (p) { return p[0] === INS.p; })[0];
+  var g = grade(R.score), LK = links(R, PV), F = focusFor(R, D), B = insBuckets(R), bp = bpOf(keys), pb = bpOf(PV.keys), T = dayA(today());
+  var h = '<h1 class="big">Insights</h1><div class="iseg">' + PER3.map(function (p) { return '<button class="' + (INS.p === p[0] ? 'on' : '') + '" data-act="insP" data-p="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div>';
+  /* 1. outcome */
+  var goodL = LK.filter(function (x) { return x.good; })[0], badL = LK.filter(function (x) { return !x.good; });
+  var story = (goodL ? goodL.did.replace(/ \(.*\)$/, '') + ': ' + lc1(goodL.res) + '. ' : '') + (badL.length ? 'Held back by ' + badL.slice(0, 2).map(function (x) { return lc1(x.did).replace(/ \(.*\)$/, ''); }).join(' and ') + '.' : 'Nothing major held you back.');
+  var C = 2 * Math.PI * 42, pct = (R.score || 0) / 100;
+  h += '<section class="c ihero"><div class="iring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--track)" stroke-width="10"/><circle cx="50" cy="50" r="42" fill="none" stroke="' + scol(R.score) + '" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + (C * pct).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 50 50)"/></svg><b>' + (R.score == null ? '—' : Math.round(R.score)) + '</b></div>' +
+    '<div class="f1"><div class="l">' + niceDate(keys[0]) + ' – ' + niceDate(keys[keys.length - 1]) + '</div><div class="ibig" style="color:' + scol(R.score) + '">' + (R.score == null ? 'Not enough data' : g[0] + ' ' + P3[2]) + '</div>' +
+    (PV.score != null && R.score != null ? '<div class="l">' + (Math.abs(R.score - PV.score) < 1 ? 'Same as' : (R.score > PV.score ? '↑ ' : '↓ ') + Math.abs(Math.round(R.score - PV.score)) + ' vs') + ' the ' + P3[2] + ' before</div>' : '') + '</div></section>';
+  h += '<p class="istory">' + esc(story) + '</p>';
+  if (R.logged.length < R.n * 0.5) h += '<div class="note warn">Food logged on ' + R.logged.length + ' of ' + R.n + ' days, so the food part is rough.</div>';
+  /* 2. how it connects */
+  if (LK.length) h += '<section class="c"><h2>How your ' + P3[2] + ' connects</h2>' + LK.map(function (x) { var c = x.good ? 'g' : 'w'; return '<div class="iflow"><div class="ich ' + c + '"><small>You did</small>' + esc(x.did) + '</div><div class="iarr">' + icon('chev', 16) + '</div><div class="ich ' + c + '"><small>Result</small>' + esc(x.res) + '</div></div>'; }).join('') + '</section>';
+  /* 3. one focus */
+  if (F) h += '<section class="ifocus"><div class="l">Your one focus this week</div><div class="ft">' + esc(F.t) + '</div><p>' + esc(F.why) + (F.pts ? ' Worth about +' + F.pts + ' points.' : '') + '</p>' + focusWeek(F) + '</section>';
+  /* 4. four areas */
+  var series = function (f) { return B.map(function (b) { return avg(b.days, f); }); };
+  var tiles = [['food', 'Food', R.food == null ? '—' : Math.round(R.food), scol(R.food), series(function (a) { return a.food; })],
+    ['move', 'Movement', R.move == null ? '—' : Math.round(R.move), scol(R.move), series(function (a) { return a.move; })],
+    ['sleep', 'Sleep', R.sleep == null ? '—' : Math.round(R.sleep), scol(R.sleep), series(function (a) { return a.sleep; })],
+    ['bp', 'BP', bp ? bp.s + '/' + bp.d : '—', bp ? (bp.s < 130 ? SC_OK : bp.s < 140 ? SC_WARN : SC_BAD) : 'var(--mute)', B.map(function (b) { var r = bpOf(b.days.map(function (a) { return a.k; })); return r ? -r.s : null; })]];
+  h += '<div class="itiles">' + tiles.map(function (t) { return '<button class="itile' + (INS.open === t[0] ? ' on' : '') + '" data-act="insOpen" data-a="' + t[0] + '"><span class="l">' + t[1] + '</span><b style="color:' + t[3] + '">' + t[2] + '</b><small style="color:' + t[3] + '">' + tileStatus(t[0], R, D, bp, pb) + '</small>' + spark(t[4], t[3]) + '</button>'; }).join('') + '</div>';
+  if (INS.open) h += '<section class="c icard" id="ic-' + { food: 'fk', move: 'fm', sleep: 'fs', bp: 'fb' }[INS.open] + '">' + areaDetail(INS.open, R, B) + '</section>';
+  else h += '<div class="l ctr">Tap any area to see its chart</div>';
+  /* 5. coach, two lines */
+  var ak = INS.p + '|' + keys[keys.length - 1] + '|v3', ai = (DB.insAI || {})[ak];
+  if (DB.settings.gkey && !ai && !INS_BUSY && !INS_AUTO[ak] && R.logged.length >= 2) { INS_AUTO[ak] = 1; setTimeout(function () { insAsk3(R, LK, F, ak); }, 60); }
+  if (ai || INS_BUSY) h += '<section class="c icoach"><span class="iav">' + icon('spark', 16) + '</span><div class="f1"><div class="l">Coach</div><div class="p">' + (INS_BUSY ? 'Reading your ' + P3[2] + '…' : esc(ai.t)) + '</div></div></section>';
+  /* today, one line */
+  if (T.score != null) h += '<div class="itoday">Today so far <b style="color:' + scol(T.score) + '">' + T.score + '</b>' + (F ? ' · focus: ' + (F.test(T) === true ? 'done ✓' : 'not yet') : '') + '</div>';
+  return h;
+};
+function insAsk3(R, LK, F, ak) {
+  INS_BUSY = true; if (cur.name === 'ins') rerender();
+  var sum = LK.map(function (x) { return (x.good ? 'GOOD: ' : 'BAD: ') + x.did + ' -> ' + x.res; }).join('\n') + (F ? '\nFOCUS: ' + F.t : '');
+  gAsk([{ text: 'MY PROFILE AND CONDITIONS:\n' + healthContext() + '\n\nMY PERIOD:\n' + sum + '\n\nWrite exactly 2 short sentences to me, warm and direct: what went well, and the one change that will make the biggest difference (name a food or habit). No numbers lists, no headings. Never suggest raw curd.' }], { system: COACH_SYS, temp: 0.5 })
+    .then(function (a) { DB.insAI = DB.insAI || {}; DB.insAI[ak] = { t: String(a).replace(/[*#]/g, '').trim(), at: Date.now() }; save(); })
+    .catch(function (e) { aiErr(e); })
+    .then(function () { INS_BUSY = false; if (cur.name === 'ins') rerender(); });
+}
+ACT.insOpen = function (el) { var a = el.getAttribute('data-a'); INS.open = INS.open === a ? '' : a; rerender(); };

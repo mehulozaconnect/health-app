@@ -140,3 +140,32 @@ html[data-theme=glass] .ni.on:before{width:40px}
 .iprow i{width:10px;height:10px;border-radius:50%;flex:none}.iprow span{font-size:13.5px;font-weight:700}.iprow small{display:block;font-size:11px;color:var(--mute);font-weight:600}.iprow b{font-size:16px}
 .iprow.isel{box-shadow:0 0 0 2px var(--g) inset}
 .ipill{fill:var(--card);stroke:var(--line);stroke-width:1}
+/* Insights v3 */
+.iseg{display:flex;background:var(--card);border-radius:14px;padding:4px;margin:12px 0 4px}
+.iseg button{flex:1;border:0;background:none;border-radius:10px;padding:9px 0;font:inherit;font-size:13.5px;font-weight:800;color:var(--mute)}
+.iseg button.on{background:var(--ink);color:var(--bg,#fff)}
+.ihero{display:flex;gap:14px;align-items:center}
+.iring{width:92px;height:92px;flex:none;position:relative}.iring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800}
+.ibig{font-size:22px;font-weight:800;margin:2px 0}
+.istory{font-size:16px;line-height:1.5;font-weight:600;margin:2px 6px 4px}
+.iflow{display:flex;align-items:stretch;gap:4px;margin-top:8px}
+.ich{flex:1;border-radius:14px;padding:9px 11px;font-size:13.5px;line-height:1.35;font-weight:700}
+.ich small{display:block;font-size:10.5px;font-weight:800;opacity:.7;margin-bottom:2px;text-transform:uppercase;letter-spacing:.03em}
+.ich.g{background:#e5f6ec;color:#17603a}.ich.w{background:#fff1e0;color:#83470b}
+.iarr{display:flex;align-items:center;color:var(--mute)}
+.ifocus{background:linear-gradient(135deg,#6E4CF5,#b05cf0);color:#fff;border-radius:24px;padding:18px;box-shadow:0 10px 26px rgba(110,76,245,.3)}
+.ifocus .l{color:#e8dcff}.ifocus .ft{font-size:22px;font-weight:800;margin:4px 0}.ifocus p{font-size:14.5px;line-height:1.45;opacity:.95}
+.fdots{display:flex;gap:7px;margin-top:12px}.fdots div{flex:1;text-align:center;font-size:11px;font-weight:700;color:#e8dcff}
+.fdots i{display:block;height:30px;border-radius:10px;background:rgba(255,255,255,.2);margin-bottom:4px;font-style:normal;line-height:30px;color:#fff;font-size:14px;font-weight:800}
+.fdots i.ok{background:#fff;color:#6E4CF5}.fdots i.no{background:rgba(255,110,110,.6)}
+.itiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.itile{border:0;background:var(--card);border-radius:20px;padding:14px;text-align:left;font:inherit;color:var(--ink);display:flex;flex-direction:column;box-shadow:var(--shadow)}
+.itile.on{box-shadow:0 0 0 2px #7A5AF8 inset,var(--shadow)}
+.itile b{font-size:26px;font-weight:800;line-height:1.15}.itile small{font-size:12.5px;font-weight:700;min-height:32px}
+.isp{width:100%;height:30px;margin-top:4px}
+.imac{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.imac div{position:relative;background:var(--card2);border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;overflow:hidden}
+.imac span{font-size:13px;font-weight:700;position:relative}.imac small{color:var(--mute);font-weight:600}.imac b{position:relative;font-size:14px}
+.imac i{position:absolute;left:0;bottom:0;height:3px;border-radius:3px}
+.icoach{display:flex;gap:10px;align-items:flex-start}.iav{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#7A5AF8,#ec4899);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.itoday{text-align:center;font-size:13.5px;color:var(--mute);font-weight:700;margin:4px 0 8px}.itoday b{font-size:15px}
