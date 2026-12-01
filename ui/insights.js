@@ -740,3 +740,6 @@ function todayCard(F) {
     return at > 0 ? h.slice(0, at) + card + h.slice(at) : h + card;
   };
 })();
+
+/* one score everywhere: Coach, Home and Insights all use the same day score */
+dayScore = function (k) { var A = dayA(k); return { score: A.score == null ? 0 : A.score, parts: [['Food', A.food], ['Move', A.move], ['Sleep', A.sleep], ['Water', A.wat]].filter(function (p) { return p[1] != null; }) }; };

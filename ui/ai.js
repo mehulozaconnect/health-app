@@ -107,13 +107,16 @@ function healthContext() {
 var COACH_SYS = 'You are Arogya, a warm, practical holistic health coach for an Indian user. You see their food diary, Galaxy Watch data, BP, sugar, weight and lab reports. Be specific: name Indian dishes and portions (katori, roti count), timings and numbers from their data. Short sentences, plain English, no jargon. Never diagnose; when something needs a doctor, say so plainly. Never invent data you were not given.';
 
 /* ---------- coach daily read via AI ---------- */
+function coachSig() { var k = today(); return dayItems(k).length + '|' + waterMl(k) + '|' + ((dayIf(k) || {}).yoga || []).length + '|' + merged('bp').filter(function (x) { return dkey(new Date(x.t)) === k; }).length; }
 function aiDailyRead(force) {
   var k = today();
   if (!DB.settings.gkey) return;
-  if (!force && DB.coach.date === k && DB.coach.read) return;
+  var sig = coachSig();
+  /* rewrite when today's logs changed (at most every 30 min) so it never lags behind Insights */
+  if (!force && DB.coach.date === k && DB.coach.read && (DB.coach.sig === sig || Date.now() - (DB.coach.at || 0) < 30 * 60e3)) return;
   if (aiDailyRead.busy) return; aiDailyRead.busy = true;
-  gAsk([{ text: healthContext() + '\n\nWrite today\'s read. Return JSON {"score_note": one line on yesterday, "body": [up to 3 points on what the body/vitals are saying], "right": [up to 3 things they did right], "wrong": [up to 3 things that went wrong in food/habits], "plan": [3-5 concrete actions for today with Indian foods and times]}. Each point is one or two short sentences.' }], { json: true, system: COACH_SYS })
-    .then(function (j) { DB.coach = { date: k, read: j, at: Date.now() }; save(); if (cur.name === 'coach') rerender(); })
+  gAsk([{ text: healthContext() + '\n\nIt is now ' + hm(Date.now()) + ' on ' + niceDate(k) + '. Write a read of TODAY SO FAR only (from midnight until now); do not describe yesterday as if it were today, and judge food against what is normal by this time of day (dinner not eaten yet is fine before 8 pm). Return JSON {"body": [up to 3 points on what the body/vitals are saying today], "right": [up to 3 things done right today so far], "wrong": [up to 3 things that went wrong today so far], "plan": [3-5 concrete actions for the rest of today with Indian foods and times]}. Each point is one or two short sentences.' }], { json: true, system: COACH_SYS })
+    .then(function (j) { DB.coach = { date: k, read: j, at: Date.now(), sig: sig }; save(); if (cur.name === 'coach') rerender(); })
     .catch(function (e) { if (force) aiErr(e); })
     .then(function () { aiDailyRead.busy = false; });
 }

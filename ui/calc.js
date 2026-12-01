@@ -227,13 +227,13 @@ function coachRules(k) {
     var over = yt.kcal - yb.total;
     if (over > 100) out.wrong.push('Yesterday you ate ' + n0(yt.kcal) + ' kcal, ' + n0(over) + ' over budget.');
     else if (yt.kcal > yb.total * 0.75) out.right.push('Yesterday stayed within budget: ' + n0(yt.kcal) + ' of ' + n0(yb.total) + ' kcal.');
-    if (yt.p < tg.p * 0.7) out.wrong.push('Protein was ' + n0(yt.p) + ' g of ' + tg.p + ' g. Add curd, paneer, dal, sprouts or chana to each meal.');
+    if (yt.p < tg.p * 0.7) out.wrong.push('Protein was ' + n0(yt.p) + ' g of ' + tg.p + ' g. Add paneer, dal, sprouts or chana to each meal.');
     else out.right.push('Protein on track: ' + n0(yt.p) + ' g.');
     if (yt.fi >= tg.fi * 0.8) out.right.push('Fibre was good: ' + n0(yt.fi) + ' g.');
     else out.wrong.push('Fibre only ' + n0(yt.fi) + ' g of ' + tg.fi + ' g. Add a salad, fruit or sabzi.');
     MEALS.forEach(function (m) {
       var mt = mealTotals(y, m[0]); if (mt.kcal < 250) return;
-      var cp = mt.c * 4 / mt.kcal; if (cp > 0.65) out.wrong.push(m[1] + ' was ' + Math.round(cp * 100) + '% carbs. Have roti or rice, not both, and add dal or curd.');
+      var cp = mt.c * 4 / mt.kcal; if (cp > 0.65) out.wrong.push(m[1] + ' was ' + Math.round(cp * 100) + '% carbs. Have roti or rice, not both, and add dal.');
     });
     var din = (dayIf(y).meals.dinner || []); if (din.length) { var lt = Math.max.apply(null, din.map(function (x) { return x.t; })); if (new Date(lt).getHours() >= 21 && new Date(lt).getHours() < 24) out.wrong.push('Dinner logged at ' + hm(lt) + '. Eating after 9 pm hurts sleep and morning sugar.'); }
     if (yt.su > 25) out.wrong.push('Added sugar about ' + n0(yt.su) + ' g. Keep it under 25 g.');
@@ -242,7 +242,7 @@ function coachRules(k) {
   if (st != null) { if (st >= 8000) out.right.push(n0(st) + ' steps yesterday.'); else out.wrong.push('Only ' + n0(st) + ' steps yesterday.'); }
   /* plan */
   var left = tb.total - tt.kcal, pl = tg.p - tt.p;
-  if (pl > 25) out.plan.push('Get ' + n0(pl) + ' g more protein today: moong chilla, paneer bhurji, dal + curd, or sprouts.');
+  if (pl > 25) out.plan.push('Get ' + n0(pl) + ' g more protein today: moong chilla, paneer bhurji, dal, or sprouts.');
   if (yt.c * 4 > yt.kcal * 0.6 || yItems.length === 0) out.plan.push('At lunch: roti or rice, not both. Fill half the plate with sabzi and salad.');
   out.plan.push('Dinner by 8:45 pm' + (left > 0 && left < 900 ? ', about ' + n0(Math.min(left, 600)) + ' kcal' : '') + ', then a 15-minute walk.');
   if (sl && (sl.asleep < 420 || (!sl.manual && sl.m.deep / sl.staged < 0.13))) out.plan.push('Phone down by 10:45, in bed by 11:15. 5 minutes of Bhramari before sleep.');

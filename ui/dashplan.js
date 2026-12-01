@@ -263,7 +263,7 @@ ROUTES.dashweek = function () {
 TABOF.dashweek = 'food';
 function dpShop() {
   var T = dashTargets(today());
-  return [['Fruit: papaya, guava, bananas, oranges', T.fruit * 7 + ' servings'], ['Toned milk and curd', T.dairy * 7 + ' servings'], ['Vegetables: bhindi, lauki, cabbage, palak, salad', T.veg * 7 + ' servings'], ['Moong and toor dal, chana, sprouts', T.leg * 7 + ' servings'], ['Bajra or jowar atta, oats, poha', 'whole grains'], ['Roasted chana, makhana, unsalted nuts', 'for snacks']];
+  return [['Fruit: papaya, guava, bananas, oranges', T.fruit * 7 + ' servings'], ['Toned milk', T.dairy * 7 + ' servings'], ['Vegetables: bhindi, lauki, cabbage, palak, salad', T.veg * 7 + ' servings'], ['Moong and toor dal, chana, sprouts', T.leg * 7 + ' servings'], ['Bajra or jowar atta, oats, poha', 'whole grains'], ['Roasted chana, makhana, unsalted nuts', 'for snacks']];
 }
 ACT.dpShop = function () { var t = 'DASH shopping for the week\n' + dpShop().map(function (l) { return '• ' + l[0] + ' (' + l[1] + ')'; }).join('\n'); if (AND) native('shareText', 'DASH shopping list', t); else { try { navigator.clipboard.writeText(t); toast('Copied'); } catch (e) { } } };
 var _dpSave = save;
