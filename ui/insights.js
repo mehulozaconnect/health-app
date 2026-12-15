@@ -525,7 +525,7 @@ if (!PER3.some(function (p) { return p[0] === INS.p; })) INS.p = '7';
 INS.open = INS.open || '';
 var SC_OK = '#1f8a4c', SC_WARN = '#c26a12', SC_BAD = '#d03b4a';
 function scol(s) { return s == null ? 'var(--mute)' : s >= 70 ? SC_OK : s >= 55 ? SC_WARN : SC_BAD; }
-function spark(vals, col) {
+function ispark(vals, col) {
   var v = vals.filter(function (x) { return x != null; }); if (v.length < 2) return '<svg viewBox="0 0 100 30" class="isp"></svg>';
   var mn = Math.min.apply(null, v), mx = Math.max.apply(null, v), rg = mx - mn || 1, n = vals.length, pts = [];
   vals.forEach(function (x, i) { if (x != null) pts.push((i / Math.max(1, n - 1) * 96 + 2).toFixed(1) + ',' + (26 - (x - mn) / rg * 22).toFixed(1)); });
@@ -658,7 +658,7 @@ ROUTES.ins = function () {
     ['move', 'Movement', R.move == null ? '—' : Math.round(R.move), scol(R.move), series(function (a) { return a.move; })],
     ['sleep', 'Sleep', R.sleep == null ? '—' : Math.round(R.sleep), scol(R.sleep), series(function (a) { return a.sleep; })],
     ['bp', 'BP', bp ? bp.s + '/' + bp.d : '—', bp ? (bp.s < 130 ? SC_OK : bp.s < 140 ? SC_WARN : SC_BAD) : 'var(--mute)', B.map(function (b) { var r = bpOf(b.days.map(function (a) { return a.k; })); return r ? -r.s : null; })]];
-  h += '<div class="itiles">' + tiles.map(function (t) { return '<button class="itile' + (INS.open === t[0] ? ' on' : '') + '" data-act="insOpen" data-a="' + t[0] + '"><span class="l">' + t[1] + '</span><b style="color:' + t[3] + '">' + t[2] + '</b><small style="color:' + t[3] + '">' + tileStatus(t[0], R, D, bp, pb) + '</small>' + spark(t[4], t[3]) + '</button>'; }).join('') + '</div>';
+  h += '<div class="itiles">' + tiles.map(function (t) { return '<button class="itile' + (INS.open === t[0] ? ' on' : '') + '" data-act="insOpen" data-a="' + t[0] + '"><span class="l">' + t[1] + '</span><b style="color:' + t[3] + '">' + t[2] + '</b><small style="color:' + t[3] + '">' + tileStatus(t[0], R, D, bp, pb) + '</small>' + ispark(t[4], t[3]) + '</button>'; }).join('') + '</div>';
   if (INS.open) h += '<section class="c icard" id="ic-' + { food: 'fk', move: 'fm', sleep: 'fs', bp: 'fb' }[INS.open] + '">' + areaDetail(INS.open, R, B) + '</section>';
   else h += '<div class="l ctr">Tap any area to see its chart</div>';
   /* 5. coach, two lines */
@@ -723,6 +723,7 @@ function todayCard(F) {
     else if (left <= 150 && A.n) next = 'Budget nearly used: keep the rest light (salad, chaas, fruit).';
     if (A.actMin < 30 && (A.steps || 0) < 8000) next += (next ? ' ' : '') + 'A ' + Math.max(15, 30 - A.actMin) + '-minute walk' + (m >= 18 * 60 ? ' after dinner' : ' today') + '.';
   }
+  todayCard.last = { good: good, bad: bad, next: next, A: A };
   var fdone = F ? F.test(A) : null;
   return '<section class="c itd"><div class="row sb"><div><div class="l">Today so far · ' + hmm(m) + '</div><b class="m18" style="color:' + scol(A.score) + '">' + (A.score == null ? 'Just starting' : grade(A.score)[0] + ' so far') + '</b></div><b class="m22" style="color:' + scol(A.score) + '">' + (A.score == null ? '—' : A.score) + '</b></div>' +
     (F ? '<div class="itdf' + (fdone === true ? ' ok' : '') + '">' + (fdone === true ? '✓ Focus done: ' : 'Focus: ') + esc(F.t) + '</div>' : '') +
