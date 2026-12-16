@@ -63,6 +63,8 @@ public class SamsungHealth {
         s.add(Permission.of(DataTypes.ENERGY_SCORE, AccessType.READ));
         s.add(Permission.of(DataTypes.ACTIVITY_SUMMARY, AccessType.READ));
         s.add(Permission.of(DataTypes.EXERCISE, AccessType.READ));
+        s.add(Permission.of(DataTypes.SKIN_TEMPERATURE, AccessType.READ));
+        s.add(Permission.of(DataTypes.FLOORS_CLIMBED, AccessType.READ));
         return s;
     }
 
@@ -136,6 +138,16 @@ public class SamsungHealth {
         return m;
     }
 
+    private static List<long[]> hrSlice(List<long[]> pts, long a, long b) { List<long[]> o = new ArrayList<>(); for (long[] x : pts) if (x[0] >= a && x[0] <= b) o.add(new long[]{x[0], x[1]}); return o; }
+    private static long avgOf(List<long[]> l) { double s = 0; for (long[] x : l) s += x[1]; return Math.round(s / l.size()); }
+    private static JSONArray perMinute(List<long[]> l, long a, long b) {
+        JSONArray out = new JSONArray(); int mins = (int) Math.min(300, Math.max(1, (b - a) / 60000));
+        double[] sum = new double[mins]; int[] n = new int[mins];
+        for (long[] x : l) { int i = (int) ((x[0] - a) / 60000); if (i >= 0 && i < mins) { sum[i] += x[1]; n[i]++; } }
+        for (int i = 0; i < mins; i++) out.put(n[i] > 0 ? Math.round(sum[i] / n[i]) : 0);
+        return out;
+    }
+
     /** Blocking read; call off the main thread. */
     String read(int days) {
         JSONObject o = new JSONObject();
@@ -146,6 +158,8 @@ public class SamsungHealth {
             LocalDate today = LocalDate.now();
             LocalDateTime from = today.minusDays(days - 1).atStartOfDay(), to = today.plusDays(1).atStartOfDay();
             JSONArray errs = new JSONArray();
+            final List<JSONObject> sleepObjs = new ArrayList<>();
+            final List<long[]> hrPts = new ArrayList<>();
 
             try {
                 JSONObject steps = new JSONObject();
@@ -180,7 +194,7 @@ public class SamsungHealth {
                         }
                     }
                     s.put("stages", st);
-                    sl.put(s);
+                    sl.put(s); sleepObjs.add(s);
                 }
                 o.put("sleep", sl); o.put("sleepRecords", sl.length());
             } catch (Exception e) { errs.put("sleep: " + msgOf(e)); }
@@ -222,11 +236,35 @@ public class SamsungHealth {
                 for (int i = Math.max(0, pts.size() - 60); i < pts.size(); i++) recent.put(new JSONObject().put("t", pts.get(i)[0]).put("bpm", pts.get(i)[1]));
                 o.put("hr", hj); o.put("restingHr", rh); o.put("hrRecent", recent);
                 o.put("hrRecords", hr.size()); o.put("hrReadings", pts.size());
+                hrPts.addAll(pts);
+                /* heart rate while asleep, and a true resting rate from the calm waking minutes */
+                for (JSONObject sj : sleepObjs) {
+                    long a0 = sj.getLong("start"), a1 = sj.getLong("end"); double sum = 0; int cn = 0; long mn = 999;
+                    for (long[] x : pts) if (x[0] >= a0 && x[0] <= a1) { sum += x[1]; cn++; mn = Math.min(mn, x[1]); }
+                    if (cn >= 5) { sj.put("hrAvg", Math.round(sum / cn)); sj.put("hrMin", mn); sj.put("hrN", cn); }
+                }
+                Map<String, List<Long>> awake = new TreeMap<>();
+                for (long[] x : pts) {
+                    boolean inSleep = false;
+                    for (JSONObject sj : sleepObjs) if (x[0] >= sj.getLong("start") && x[0] <= sj.getLong("end")) { inSleep = true; break; }
+                    if (inSleep) continue;
+                    String k = dkOf(Instant.ofEpochMilli(x[0]));
+                    List<Long> l = awake.get(k); if (l == null) { l = new ArrayList<>(); awake.put(k, l); } l.add(x[1]);
+                }
+                JSONObject rest = new JSONObject(), awakeAvg = new JSONObject();
+                for (Map.Entry<String, List<Long>> e : awake.entrySet()) {
+                    List<Long> l = e.getValue(); if (l.size() < 8) continue;
+                    java.util.Collections.sort(l);
+                    int m = Math.max(3, l.size() / 10); double sum = 0; for (int i = 0; i < m; i++) sum += l.get(i);
+                    rest.put(e.getKey(), Math.round(sum / m));
+                    double all = 0; for (long v : l) all += v; awakeAvg.put(e.getKey(), Math.round(all / l.size()));
+                }
+                o.put("restHr2", rest); o.put("awakeHr", awakeAvg);
             } catch (Exception e) { errs.put("heart rate: " + msgOf(e)); }
 
             try {
                 JSONArray sp = new JSONArray();
-                for (HealthDataPoint p : readAll(DataTypes.BLOOD_OXYGEN.getReadDataRequestBuilder().setLocalTimeFilter(LocalTimeFilter.of(today.minusDays(2).atStartOfDay(), to)))) {
+                for (HealthDataPoint p : readAll(DataTypes.BLOOD_OXYGEN.getReadDataRequestBuilder().setLocalTimeFilter(LocalTimeFilter.of(from.minusDays(1), to)))) {
                     List<OxygenSaturation> series = null;
                     try { series = p.getValue(DataType.BloodOxygenType.SERIES_DATA); } catch (Exception ignored) { }
                     if (series != null && !series.isEmpty()) {
@@ -236,7 +274,15 @@ public class SamsungHealth {
                     Float v = p.getValue(DataType.BloodOxygenType.OXYGEN_SATURATION);
                     if (v != null && v > 0) sp.put(new JSONObject().put("t", ms(p.getStartTime())).put("pct", Math.round(v)));
                 }
-                o.put("spo2", sp);
+                long rawFrom = ms(today.minusDays(2).atStartOfDay().atZone(java.time.ZoneId.systemDefault()).toInstant());
+                JSONArray raw = new JSONArray();
+                for (JSONObject sj : sleepObjs) {
+                    long a0 = sj.getLong("start"), a1 = sj.getLong("end"); double sum = 0; int cn = 0, low = 0; long mn = 101;
+                    for (int i = 0; i < sp.length(); i++) { JSONObject x = sp.getJSONObject(i); long t = x.getLong("t"); if (t < a0 || t > a1) continue; long v = x.getLong("pct"); sum += v; cn++; mn = Math.min(mn, v); if (v < 90) low++; }
+                    if (cn > 0) sj.put("spo2", new JSONObject().put("avg", Math.round(sum / cn)).put("min", mn).put("low", low).put("n", cn));
+                }
+                for (int i = 0; i < sp.length(); i++) if (sp.getJSONObject(i).getLong("t") >= rawFrom) raw.put(sp.getJSONObject(i));
+                o.put("spo2", raw);
             } catch (Exception e) { errs.put("oxygen: " + msgOf(e)); }
 
             LocalDateTime longAgo = today.minusDays(120).atStartOfDay();
@@ -287,6 +333,41 @@ public class SamsungHealth {
             } catch (Exception e) { errs.put("weight: " + msgOf(e)); }
 
             try {
+                List<long[]> sk = new ArrayList<>(); // time, temp*100
+                for (HealthDataPoint p : readAll(DataTypes.SKIN_TEMPERATURE.getReadDataRequestBuilder().setLocalTimeFilter(LocalTimeFilter.of(from.minusDays(1), to)))) {
+                    List<com.samsung.android.sdk.health.data.data.entries.SkinTemperature> series = null;
+                    try { series = p.getValue(DataType.SkinTemperatureType.SERIES_DATA); } catch (Exception ignored) { }
+                    if (series != null && !series.isEmpty()) { for (com.samsung.android.sdk.health.data.data.entries.SkinTemperature x : series) if (x.getSkinTemperature() > 20) sk.add(new long[]{ms(x.getStartTime()), Math.round(x.getSkinTemperature() * 100)}); continue; }
+                    Float v = null; try { v = p.getValue(DataType.SkinTemperatureType.SKIN_TEMPERATURE); } catch (Exception ignored) { }
+                    if (v != null && v > 20) sk.add(new long[]{ms(p.getStartTime()), Math.round(v * 100)});
+                }
+                for (JSONObject sj : sleepObjs) {
+                    long a0 = sj.getLong("start"), a1 = sj.getLong("end"); double sum = 0; int cn = 0;
+                    for (long[] x : sk) if (x[0] >= a0 && x[0] <= a1) { sum += x[1]; cn++; }
+                    if (cn > 0) sj.put("skin", Math.round(sum / cn) / 100.0);
+                }
+                o.put("skinReadings", sk.size());
+            } catch (Exception e) { errs.put("skin temperature: " + msgOf(e)); }
+
+            try {
+                JSONObject fl = new JSONObject();
+                for (Map.Entry<String, Float> e : daily(DataType.FloorsClimbedType.TOTAL.getRequestBuilder(), from, to).entrySet()) fl.put(e.getKey(), Math.round(e.getValue()));
+                o.put("floors", fl);
+            } catch (Exception e) { errs.put("floors: " + msgOf(e)); }
+
+            try {
+                JSONObject sh = new JSONObject();
+                AggregateRequest<Long> req = DataType.StepsType.TOTAL.getRequestBuilder().setLocalTimeFilterWithGroup(LocalTimeFilter.of(today.minusDays(7).atStartOfDay(), to), LocalTimeGroup.of(LocalTimeGroupUnit.HOURLY, 1)).build();
+                for (AggregatedData<Long> a : store().aggregateDataAsync(req).get().getDataList()) {
+                    if (a.getValue() == null) continue;
+                    String k = dk(a.getStartLocalDateTime().toLocalDate());
+                    JSONArray arr = sh.optJSONArray(k); if (arr == null) { arr = new JSONArray(); for (int i = 0; i < 24; i++) arr.put(0); sh.put(k, arr); }
+                    arr.put(a.getStartLocalDateTime().getHour(), a.getValue());
+                }
+                o.put("stepsHr", sh);
+            } catch (Exception e) { errs.put("hourly steps: " + msgOf(e)); }
+
+            try {
                 JSONObject en = new JSONObject();
                 DataResponse<HealthDataPoint> r = store().readDataAsync(DataTypes.ENERGY_SCORE.getReadDataRequestBuilder().setLocalDateFilter(LocalDateFilter.of(today.minusDays(days - 1), today.plusDays(1))).build()).get();
                 for (HealthDataPoint p : r.getDataList()) {
@@ -323,8 +404,19 @@ public class SamsungHealth {
                             e.put("kcal", Math.round(kcal)).put("sec", Math.round(sec)).put("dist", Math.round(dist)).put("auto", auto);
                             if (hrW > 0) e.put("hr", Math.round(hrSum / hrW));
                             if (hrMax > 0) e.put("hrMax", Math.round(hrMax));
+                            List<long[]> lg = new ArrayList<>();
+                            for (com.samsung.android.sdk.health.data.data.entries.ExerciseSession x : ss) {
+                                try { if (x.getLog() != null) for (com.samsung.android.sdk.health.data.data.entries.ExerciseLog g : x.getLog()) if (g.getHeartRate() != null && g.getHeartRate() > 30 && g.getTimestamp() != null) lg.add(new long[]{ms(g.getTimestamp()), Math.round(g.getHeartRate())}); } catch (Throwable ignored) { }
+                            }
+                            e.put("hrLog", lg.size());
+                            if (lg.isEmpty()) lg = hrSlice(hrPts, e.getLong("start"), e.getLong("end"));
+                            e.put("hrs", perMinute(lg, e.getLong("start"), e.getLong("end")));
                         }
                     } catch (Throwable ignored) { }
+                    try {
+                        long end = e.getLong("end"); List<long[]> af = hrSlice(hrPts, end + 45000, end + 100000), en0 = hrSlice(hrPts, end - 60000, end);
+                        if (!af.isEmpty() && !en0.isEmpty()) { e.put("hrEnd", avgOf(en0)); e.put("hrAfter", avgOf(af)); }
+                    } catch (Exception ignored) { }
                     ex.put(e);
                 }
                 o.put("exercise", ex);

@@ -156,3 +156,38 @@ html[data-skin=midnight] .itdh.bad{color:#F5B544}
 html[data-skin=midnight] .insf.bad svg{color:#F5B544}
 html[data-skin=midnight] .itile b,html[data-skin=midnight] .ibig{font-family:Mi,In,sans-serif;font-weight:400}
 html[data-skin=midnight] .note.warn{background:rgba(245,181,68,.12);color:#FFD08A}
+/* ---- body / finger / no-watch ---- */
+.iswitch{display:flex;gap:4px;background:rgba(255,255,255,.05);border:1px solid var(--edge);border-radius:22px;padding:4px;margin:2px 0 12px}
+.iswitch button{flex:1;border:0;background:transparent;color:var(--mute);font:inherit;font-family:Mi,In,sans-serif;font-size:15px;letter-spacing:.06em;padding:9px 0;border-radius:18px;cursor:pointer}
+.iswitch button.on{background:#2C4FD6;color:#fff}
+.mtile.st{cursor:default;min-height:104px}
+.sbar{height:10px;border-radius:5px;display:flex;overflow:hidden;margin:10px 0 8px;background:rgba(255,255,255,.06)}
+.sbar i{display:block;height:100%}
+.c.flag{border-left:4px solid #F5B544}
+.chip.w{background:rgba(245,181,68,.15);color:#FFD08A;font-size:11px;font-weight:700;padding:3px 8px;border-radius:8px}
+.chip.g{background:rgba(61,214,140,.14);color:#9EF0C6;font-size:11px;font-weight:700;padding:3px 8px;border-radius:8px}
+.chip.r{background:rgba(255,90,95,.15);color:#FF8A8E;font-size:11px;font-weight:700;padding:3px 8px;border-radius:8px}
+.link{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.4}
+.link:first-of-type{border-top:0;padding-top:8px}
+.link .chip{flex:none;white-space:nowrap}
+.mrow{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.4}
+.mrow:first-of-type{border-top:0}
+.mrow svg{flex:none;color:#8FA6FF;margin-top:1px}
+.mpill{display:inline-flex;gap:6px;align-items:center;background:rgba(245,181,68,.13);color:#FFD08A;border-radius:14px;padding:5px 11px;font-size:12px;font-weight:600}
+.mnw{display:flex;align-items:center;justify-content:center;gap:6px;align-self:center;border:0;background:rgba(245,181,68,.13);color:#FFD08A;border-radius:14px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.msl{background:linear-gradient(160deg,rgba(155,140,255,.16),rgba(255,255,255,.03))!important}
+.mrec{display:flex;flex-direction:column;gap:3px;text-align:left;width:100%;color:var(--ink);cursor:pointer}
+.mrec b{font-size:18px}.mrec small{color:var(--mute);font-size:13px}
+.fing{width:220px;height:220px;margin:14px auto 6px;border-radius:50%;background:radial-gradient(circle at 50% 45%,#3a4a8f 0,#1c2547 60%,#0f1430 100%);display:grid;place-items:center;position:relative;transition:background .4s}
+.fing.on{background:radial-gradient(circle at 50% 45%,#ff4d5a 0,#a3102a 55%,#3a0712 100%);box-shadow:0 0 60px rgba(255,60,80,.45)}
+.fing.on.off{background:radial-gradient(circle at 50% 45%,#5a4a3a 0,#2a2018 60%,#120c08 100%);box-shadow:none}
+.fing>svg{position:absolute;inset:-10px;width:240px;height:240px}
+.fing b svg{width:44px;height:44px;color:#fff}
+.fing>div{position:relative;text-align:center}
+.fing b{font-size:44px;display:block;color:#fff}
+.fing small{display:block;font-size:13px;color:rgba(255,255,255,.85);margin-top:4px}
+.fgw{width:100%;height:60px;display:block}
+.bsp.big{position:static;width:100%;height:60px;margin:8px 0 4px}
+.tgl{width:44px;height:26px;border-radius:13px;background:rgba(255,255,255,.12);position:relative;flex:none;transition:background .2s}
+.tgl i{position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}
+.tgl.on{background:#3DD68C}.tgl.on i{left:21px}

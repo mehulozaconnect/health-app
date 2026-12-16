@@ -41,7 +41,8 @@ import java.util.Locale;
 
 /** Arogya: the app is one offline web page in a WebView, plus a bridge for Samsung Health, files, reminders, voice and HTTP. */
 public class MainActivity extends Activity {
-    private static final int REQ_SAVE = 11, REQ_OPEN = 12, REQ_CHOOSER = 13, REQ_NOTIFY = 14, REQ_HC = 15, REQ_BKP = 16, REQ_TRACK = 17;
+    private static final int REQ_SAVE = 11, REQ_OPEN = 12, REQ_CHOOSER = 13, REQ_NOTIFY = 14, REQ_HC = 15, REQ_BKP = 16, REQ_TRACK = 17, REQ_CAM = 18, REQ_STEPS = 19;
+    private Ppg ppg;
     private static final int BG = 0xFFEEF2EF;
     private WebView web;
     private String pendingSave = null;
@@ -142,6 +143,22 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (loaded) js("window.onResume && window.onResume()");
+        if (PhoneSteps.on(this)) { final Context ctx = getApplicationContext(); PhoneSteps.sample(ctx, () -> js("window.onPhoneSteps && window.onPhoneSteps(" + JSONObject.quote(PhoneSteps.json(ctx)) + ")")); PhoneSteps.schedule(ctx); }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (ppg != null) { ppg.stop(); ppg = null; js("window.onPpgStop && window.onPpgStop()"); }
+    }
+
+    private void startPpg() {
+        if (ppg != null) ppg.stop();
+        ppg = new Ppg(this, new Ppg.Sink() {
+            public void batch(String j) { js("window.onPpg && window.onPpg(" + j + ")"); }
+            public void fail(String why) { js("window.onPpgFail && window.onPpgFail('" + why + "')"); }
+        });
+        ppg.start();
     }
 
     @Override
@@ -178,6 +195,16 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
         super.onRequestPermissionsResult(req, perms, res);
         if (req == REQ_TRACK && TrackService.pending != null) startTrack();
+        boolean ok = res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        if (req == REQ_CAM) { if (ok) startPpg(); else js("window.onPpgFail && window.onPpgFail('permission')"); }
+        if (req == REQ_STEPS) stepsOn(ok);
+    }
+
+    private void stepsOn(boolean ok) {
+        PhoneSteps.prefs(this).edit().putBoolean("on", ok).apply();
+        final Context ctx = getApplicationContext();
+        if (ok) PhoneSteps.sample(ctx, () -> { PhoneSteps.schedule(ctx); js("window.onPhoneSteps && window.onPhoneSteps(" + JSONObject.quote(PhoneSteps.json(ctx)) + ")"); });
+        else js("window.onPhoneSteps && window.onPhoneSteps(" + JSONObject.quote(PhoneSteps.json(ctx)) + ")");
     }
 
     private void js(final String code) { ui.post(() -> web.evaluateJavascript(code, null)); }
@@ -282,6 +309,36 @@ public class MainActivity extends Activity {
                 try { startActivityForResult(i, REQ_OPEN); } catch (Exception e) { }
             });
         }
+
+        /* ---------- without the watch: phone steps, finger check, phone sleep ---------- */
+        @JavascriptInterface
+        public void phoneStepsOn(boolean on) {
+            if (!on) { PhoneSteps.prefs(MainActivity.this).edit().putBoolean("on", false).apply(); PhoneSteps.schedule(MainActivity.this); return; }
+            if (Build.VERSION.SDK_INT >= 29 && checkSelfPermission(android.Manifest.permission.ACTIVITY_RECOGNITION) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                ui.post(() -> requestPermissions(new String[]{android.Manifest.permission.ACTIVITY_RECOGNITION}, REQ_STEPS));
+            else ui.post(() -> stepsOn(true));
+        }
+        @JavascriptInterface
+        public String phoneSteps() { return PhoneSteps.json(MainActivity.this); }
+        @JavascriptInterface
+        public void phoneStepsNow() { final Context ctx = getApplicationContext(); PhoneSteps.sample(ctx, () -> js("window.onPhoneSteps && window.onPhoneSteps(" + JSONObject.quote(PhoneSteps.json(ctx)) + ")")); }
+        @JavascriptInterface
+        public void sitNudge(boolean on) { PhoneSteps.prefs(MainActivity.this).edit().putBoolean("nudge", on).apply(); }
+        @JavascriptInterface
+        public void ppgStart() {
+            ui.post(() -> {
+                if (checkSelfPermission(android.Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{android.Manifest.permission.CAMERA}, REQ_CAM);
+                else startPpg();
+            });
+        }
+        @JavascriptInterface
+        public void ppgStop() { ui.post(() -> { if (ppg != null) { ppg.stop(); ppg = null; } }); }
+        @JavascriptInterface
+        public boolean usageAllowed() { return PhoneSleep.allowed(MainActivity.this); }
+        @JavascriptInterface
+        public void usageAsk() { ui.post(() -> { try { startActivity(new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:" + getPackageName()))); } catch (Exception e) { try { startActivity(new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS)); } catch (Exception ignored) { } } }); }
+        @JavascriptInterface
+        public String screenOn(int days) { return PhoneSleep.screenOn(MainActivity.this, Math.max(1, Math.min(10, days))); }
 
         /* ---------- Samsung Health ---------- */
         @JavascriptInterface
