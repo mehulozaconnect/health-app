@@ -29,7 +29,7 @@ function uid() { return Date.now().toString(36) + Math.random().toString(36).sli
 var MEALS = [['breakfast', 'Breakfast', 0.22, '08:30'], ['morning', 'Morning snack', 0.08, '11:00'], ['lunch', 'Lunch', 0.32, '13:30'], ['evening', 'Evening snack', 0.12, '17:30'], ['dinner', 'Dinner', 0.26, '20:30']];
 function blank() {
   return {
-    v: 1,
+    v: 1, finger: [], bodyHist: {}, workHist: {}, phone: { on: false, hours: {} },
     profile: { name: '', sex: 'm', age: 40, height: 170, weight: 75, goal: 70, pace: 0.5, activity: 1.3, budget: 0, protein: 20, carb: 50, fat: 30, fibre: 30, vegOnly: true, onboarded: false },
     settings: { gkey: '', gmodel: '', gmodels: [], water: { goal: 2500, glass: 250, remind: true, from: '08:00', to: '22:00', every: 60, onlyBehind: true }, carry: true },
     days: {},

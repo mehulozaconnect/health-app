@@ -4,8 +4,11 @@
 IC.watch = '<rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l1-3h4l1 3M9 18l1 3h4l1-3M12 10v2.5l1.5 1"/>';
 
 /* ================= phone steps ================= */
-DB.phone = DB.phone || { on: false, hours: {} };
+function ensureBody() { if (!DB.phone) DB.phone = { on: false, hours: {} }; if (!DB.bodyHist) DB.bodyHist = {}; if (!DB.workHist) DB.workHist = {}; if (!DB.finger) DB.finger = []; }
+ensureBody();
+(function () { var r0 = render; render = function () { ensureBody(); return r0.apply(this, arguments); }; })();
 window.onPhoneSteps = function (json) {
+  ensureBody();
   try { var r = JSON.parse(json); } catch (e) { return; }
   DB.phone = { on: !!r.on, hours: r.hours || {}, lastT: r.lastT || 0, sensor: r.sensor !== false, nudge: r.nudge !== false };
   save(); if (['home', 'body', 'yoga', 'settings', 'nowatch'].indexOf(cur.name) >= 0) rerender();
@@ -80,10 +83,8 @@ function sleepConfirmCard() {
 }
 
 /* ================= keep body history (Samsung only sends the last few weeks) ================= */
-DB.bodyHist = DB.bodyHist || {};
-DB.workHist = DB.workHist || {};
-DB.finger = DB.finger || [];
 function mergeBody(h) {
+  ensureBody();
   if (!h || h.status !== 'ok') return;
   var H = DB.bodyHist, put = function (k, f, v) { if (v == null || v === '' || (typeof v === 'number' && isNaN(v))) return; (H[k] = H[k] || {})[f] = v; };
   Object.keys(h.restHr2 || h.restingHr || {}).forEach(function (k) { put(k, 'rest', (h.restHr2 || {})[k] || (h.restingHr || {})[k]); });
@@ -261,7 +262,7 @@ ACT.fgAgain = function () { sheet(null); ACT.fgStart(); };
 /* latest heart rate: watch or finger, whichever is newer */
 (function () {
   var l0 = latestHr;
-  latestHr = function () { var w = l0(), f = DB.finger.slice(-1)[0]; if (f && (!w || f.t > w.t)) return { t: f.t, bpm: f.hr, src: 'finger' }; return w; };
+  latestHr = function () { ensureBody(); var w = l0(), f = DB.finger.slice(-1)[0]; if (f && (!w || f.t > w.t)) return { t: f.t, bpm: f.hr, src: 'finger' }; return w; };
 })();
 
 /* ================= the Body page ================= */
