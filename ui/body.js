@@ -116,7 +116,7 @@ function mergeBody(h) {
   var r0 = refreshHealth;
   refreshHealth = function (force) {
     /* first time after this update: fetch a whole month so trends start full */
-    if (AND && AND.healthRead && !DB.settings.bodyBackfill && DB.healthAt) { DB.settings.bodyBackfill = 1; save(); native('healthRead', 31); return; }
+    if (AND && AND.healthRead && !DB.settings.bodyBackfill && DB.healthAt) { DB.settings.bodyBackfill = 1; save(); hcRefresh(force); native('healthRead', 31); return; }
     r0(force);
   };
 })();
