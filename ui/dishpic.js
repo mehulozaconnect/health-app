@@ -87,17 +87,34 @@ ACT.shotFood = function () {
     Promise.all(imgs.map(shrink)).then(function (sm) {
       var parts = sm.map(function (i) { return { inline_data: { mime_type: i.mime, data: i.data } }; });
       parts.push({ text: 'These are screenshots of one food from another nutrition app (for example HealthifyMe). Read exactly what the screen says; do not guess values that are shown. Return JSON: {"name": the dish name as shown (add the English name in brackets if the shown name is Hindi only), "serving_name": the serving or unit shown, like "katori" or "piece" or "plate" or "glass" (lowercase, one or two words); if the screen only shows a weight such as "Net wt: 29 g", use "serving", "serving_qty": the quantity shown for it (number, 1 when only a weight is shown), "serving_grams": the weight in grams (or ml for drinks) for that quantity. If the screen shows any weight ("Net wt", "Serving size", "Weight", "(29 g)") copy that exact number; estimate ONLY when no weight is visible anywhere, and then say so in "unsure", "liquid": true if it is a drink, "kcal": calories for that quantity, "protein": g, "carb": g, "fat": g, "fibre": g or null, "sugar": g or null, "sodium": mg or null, "veg": "veg"|"egg"|"nonveg", "micros": {for every micronutrient shown on the screen, for the same quantity: keys exactly from this list ' + MIC.map(function (x) { return '\"' + x[0] + '\" (' + x[1] + ')'; }).join(', ') + ' — convert to that unit, number only; leave out ones not shown or shown as "-"}, "units": [other household measures shown on the screen, each {"name", "grams"}], "photo": [ymin, xmin, ymax, xmax] of the dish photo in the FIRST image on a 0-1000 scale, or null if there is no food photo, "unsure": one short line on anything you could not read, or ""}. If the screenshots do not show a food with nutrition values, return {"error": "reason"}.' });
-      return gQuick(parts, { json: true, temp: 0 }, 45000, 3).then(function (j) {
-        if (j.error) throw new Error(j.error);
+      var ask = function (n) { return gQuick(parts, { json: true, temp: 0 }, 45000, 3).then(function (j) { j = shotNorm(j); if (!j.error && !j.name && !(j.kcal > 0) && n > 1) return ask(n - 1); return j; }); };
+      return ask(2).then(function (j) {
+        if (j.error) throw new Error('SHOTFAIL:' + j.error);
+        if (!j.name && !(j.kcal > 0)) throw new Error('SHOTFAIL:');
         var q = +j.serving_qty || 1, f = 1 / q;
         SHOT = { img: sm[0], name: String(j.name || '').trim(), u: String(j.serving_name || 'serving').toLowerCase().replace(/[:|]/g, '').trim() || 'serving', g: Math.round((+j.serving_grams || 100) * f), liquid: !!j.liquid,
           k: Math.round((+j.kcal || 0) * f), p: n1((+j.protein || 0) * f), c: n1((+j.carb || 0) * f), f: n1((+j.fat || 0) * f), fi: j.fibre == null ? null : n1(+j.fibre * f), su: j.sugar == null ? null : n1(+j.sugar * f), na: j.sodium == null ? null : Math.round(+j.sodium * f),
           veg: j.veg === 'nonveg' ? 0 : j.veg === 'egg' ? 2 : 1, mi: MIC.map(function (x) { var v = j.micros && j.micros[x[0]]; return v > 0 ? +v * f : 0; }), units: (j.units || []).filter(function (u) { return u && u.name && +u.grams > 0 && +u.grams < 2000; }), unsure: j.unsure || '', pic: null };
         return cropTo(sm[0], j.photo, 240).then(function (d) { SHOT.pic = j.photo ? d : null; shotSheet(); });
       });
-    }).catch(function (e) { sheet(null); aiErr(e); });
+    }).catch(function (e) {
+      if (String(e.message).indexOf('SHOTFAIL:') === 0) { var why = e.message.slice(9); return sheet('<h2>Couldn\'t read this screenshot</h2><p class="p">Gemini found no dish name or calories in it' + (why ? ': ' + esc(why) : '') + '.</p><p class="l">Use a screenshot of the dish\'s own page, with its name and calories visible (in HealthifyMe, open the dish so its nutrition shows).</p><button class="btn mt" data-act="shotFood">Try another screenshot</button><button class="btn sec mt" data-act="customFood">Type the values myself</button>'); }
+      sheet(null); aiErr(e);
+    });
   });
 };
+/* Gemini sometimes wraps the answer in a list or an extra key, or names fields differently */
+function shotNorm(j) {
+  if (typeof j === 'string') { try { j = JSON.parse(j); } catch (e) { return { error: '' }; } }
+  if (Array.isArray(j)) j = j[0] || {};
+  if (j && typeof j === 'object' && !j.name && !j.kcal && !j.error) { var ks = Object.keys(j); if (ks.length === 1 && j[ks[0]] && typeof j[ks[0]] === 'object') j = Array.isArray(j[ks[0]]) ? j[ks[0]][0] || {} : j[ks[0]]; }
+  j = j || {};
+  var pick = function (keys) { for (var i = 0; i < keys.length; i++) if (j[keys[i]] != null && j[keys[i]] !== '') return j[keys[i]]; return null; };
+  var num = function (v) { if (v == null) return null; var x = parseFloat(String(v).replace(/,/g, '')); return isNaN(x) ? null : x; };
+  return { error: j.error, name: pick(['name', 'dish', 'dish_name', 'food', 'food_name', 'title']), serving_name: pick(['serving_name', 'serving', 'unit']), serving_qty: num(pick(['serving_qty', 'quantity', 'qty'])), serving_grams: num(pick(['serving_grams', 'grams', 'weight', 'serving_weight'])),
+    liquid: j.liquid, kcal: num(pick(['kcal', 'calories', 'energy', 'cal'])), protein: num(pick(['protein', 'protein_g'])), carb: num(pick(['carb', 'carbs', 'carbohydrates', 'carbohydrate'])), fat: num(pick(['fat', 'fats', 'total_fat'])),
+    fibre: num(pick(['fibre', 'fiber'])), sugar: num(pick(['sugar', 'sugars'])), sodium: num(pick(['sodium', 'salt_mg'])), veg: j.veg, micros: j.micros, units: Array.isArray(j.units) ? j.units : [], photo: j.photo, unsure: j.unsure };
+}
 function shotSheet() {
   var S = SHOT, fl = function (id, lab, v, num) { return '<label class="fld">' + lab + '<input id="' + id + '"' + (num ? ' type="number" inputmode="decimal"' : '') + ' value="' + esc(v == null ? '' : v) + '"></label>'; };
   sheet('<h2>Check and save</h2><div class="row g12 mt6">' + (S.pic ? '<img class="dpic" style="width:72px;height:72px" src="' + S.pic + '" alt="">' : '<span class="dpic ph" style="width:72px;height:72px;font-size:28px">' + esc((S.name || '?').charAt(0)) + '</span>') + '<div class="f1 l">' + (S.pic ? 'Photo taken from your screenshot.' : 'No dish photo in the screenshot. Arogya will look for one, or add your own later.') + (S.unsure ? '<br><span class="warnt">' + esc(S.unsure) + '</span>' : '') + '</div></div>' +
