@@ -406,7 +406,7 @@ public class SamsungHealth {
                             if (hrMax > 0) e.put("hrMax", Math.round(hrMax));
                             List<long[]> lg = new ArrayList<>();
                             for (com.samsung.android.sdk.health.data.data.entries.ExerciseSession x : ss) {
-                                try { if (x.getLog() != null) for (com.samsung.android.sdk.health.data.data.entries.ExerciseLog g : x.getLog()) if (g.getHeartRate() != null && g.getHeartRate() > 30 && g.getTimestamp() != null) lg.add(new long[]{ms(g.getTimestamp()), Math.round(g.getHeartRate())}); } catch (Throwable ignored) { }
+                                try { if (x.getLog() != null) for (com.samsung.android.sdk.health.data.data.entries.ExerciseLog lgx : x.getLog()) if (lgx.getHeartRate() != null && lgx.getHeartRate() > 30 && lgx.getTimestamp() != null) lg.add(new long[]{ms(lgx.getTimestamp()), Math.round(lgx.getHeartRate())}); } catch (Throwable ignored) { }
                             }
                             e.put("hrLog", lg.size());
                             if (lg.isEmpty()) lg = hrSlice(hrPts, e.getLong("start"), e.getLong("end"));
