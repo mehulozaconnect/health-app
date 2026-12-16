@@ -39,7 +39,8 @@ ACT.qlTo = function (el) { sheet(null); go(el.getAttribute('data-to')); };
 var HK = null, HMEAL = null, HCAL = { m: 'score', ym: null };
 function hscol(s) { return s == null ? 'var(--mute)' : s >= 70 ? '#3DD68C' : s >= 55 ? '#F5B544' : '#FF5A5F'; }
 function hmin(m) { return Math.floor(m / 60) + 'h ' + pad(Math.round(m % 60)) + 'm'; }
-function bpOn(k) { var r = merged('bp').filter(function (x) { return dkey(new Date(x.t)) === k; }); return r.length ? r[r.length - 1] : null; }
+/* merged() is newest first: the latest reading of the day by default, the morning one with first=true */
+function bpOn(k, first) { var r = merged('bp').filter(function (x) { return dkey(new Date(x.t)) === k; }); return r.length ? (first ? r[r.length - 1] : r[0]) : null; }
 function sparkLine(vals, col) {
   var v = vals.filter(function (x) { return x != null; }); if (v.length < 2) return '';
   var mn = Math.min.apply(null, v), mx = Math.max.apply(null, v), rg = mx - mn || 1, n = vals.length, pts = [];

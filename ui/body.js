@@ -303,7 +303,7 @@ function bodyLinks() {
   var A = function (k) { var a = dayA(k); return a && a.logged ? a : null; };
   cmp(function (k) { var a = A(k); return a && a.last != null ? a.last >= 22 * 60 : null; }, function (k1) { var s = sleepFor(k1); return s && !s.est ? s.score : null; }, 'Late dinner', 'Sleep score', '', 4, false);
   cmp(function (k) { var a = A(k); return a && a.last != null ? a.last >= 22 * 60 : null; }, function (k1) { return bh(k1).nightHr; }, 'Late dinner', 'Sleeping heart rate', '', 2, true);
-  cmp(function (k) { var a = A(k); return a ? a.na > 2300 : null; }, function (k1) { var b = bpOn(k1); return b ? b.sys : null; }, 'Salty day', 'Next-morning BP', '', 3, true);
+  cmp(function (k) { var a = A(k); return a ? a.na > 2300 : null; }, function (k1) { var b = bpOn(k1, true); return b ? b.sys : null; }, 'Salty day', 'Next-morning BP', '', 3, true);
   cmp(function (k) { var a = A(k); return a ? a.na > 2300 : null; }, function (k1) { return bh(k1).rest; }, 'Salty day', 'Next-day resting heart rate', '', 2, true);
   var bpm = meds().filter(function (m) { return m.cls === 'bp' || m.cls === 'diuretic'; });
   if (bpm.length) cmp(function (k) { var ds = dosesFor(k).filter(function (d) { return bpm.indexOf(d.m) >= 0; }); return ds.length ? ds.some(function (d) { return d.st !== 'taken'; }) : null; }, function (k1) { return bh(k1).nightHr; }, 'Missed BP tablet', 'Sleeping heart rate that night', '', 2, true);
