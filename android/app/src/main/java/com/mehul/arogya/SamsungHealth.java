@@ -242,6 +242,12 @@ public class SamsungHealth {
                     long a0 = sj.getLong("start"), a1 = sj.getLong("end"); double sum = 0; int cn = 0; long mn = 999;
                     for (long[] x : pts) if (x[0] >= a0 && x[0] <= a1) { sum += x[1]; cn++; mn = Math.min(mn, x[1]); }
                     if (cn >= 5) { sj.put("hrAvg", Math.round(sum / cn)); sj.put("hrMin", mn); sj.put("hrN", cn); }
+                    if (cn >= 5) { // heart rate through the night, one value per 5 minutes
+                        int nb = (int) Math.min(200, Math.max(1, (a1 - a0) / 300000L + 1)); double[] bs = new double[nb]; int[] bn = new int[nb]; long mnT = 0;
+                        for (long[] x : pts) if (x[0] >= a0 && x[0] <= a1) { int bi = (int) ((x[0] - a0) / 300000L); if (bi >= 0 && bi < nb) { bs[bi] += x[1]; bn[bi]++; } if (x[1] == mn && mnT == 0) mnT = x[0]; }
+                        JSONArray h5 = new JSONArray(); for (int bi = 0; bi < nb; bi++) h5.put(bn[bi] > 0 ? Math.round(bs[bi] / bn[bi]) : 0);
+                        sj.put("hrs5", h5); if (mnT > 0) sj.put("hrMinT", mnT);
+                    }
                 }
                 Map<String, List<Long>> awake = new TreeMap<>();
                 for (long[] x : pts) {

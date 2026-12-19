@@ -176,14 +176,14 @@ var FG = null; // the live check
 ROUTES.finger = function () {
   var h = '<div class="row sb mhd"><h1 class="big" style="margin:0">Finger check</h1>' + (noWatchToday() ? '<span class="mpill">' + icon('watch', 14) + ' No watch today</span>' : '') + '</div>';
   var run = FG && FG.run, el = FG ? Math.max(0, FG.goodMs) : 0, left = Math.max(0, Math.ceil((60000 - el) / 1000));
-  h += '<p class="l" style="margin:4px 2px 0">' + (run ? (FG.finger ? 'Keep still and breathe normally.' : '<b style="color:#F5B544">Cover the camera and the flash fully with your fingertip.</b>') : 'Cover the back camera and flash with your fingertip. Sit still and breathe normally for 60 seconds.') + '</p>';
+  h += '<p class="l" style="margin:4px 2px 0">' + (run ? (FG.finger ? 'Keep still and breathe normally.' : '<b style="color:' + PAL.warn + '">Cover the camera and the flash fully with your fingertip.</b>') : 'Cover the back camera and flash with your fingertip. Sit still and breathe normally for 60 seconds.') + '</p>';
   var C = 2 * Math.PI * 118, pc = Math.min(1, el / 60000);
   h += '<div class="fing' + (run ? ' on' : '') + '"><svg viewBox="0 0 250 250"><circle cx="125" cy="125" r="118" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="6"/><circle id="fgArc" cx="125" cy="125" r="118" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + (C * pc).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 125 125)"/></svg><div><b class="num" id="fgHr">' + (run && FG.hr ? FG.hr : run ? '··' : icon('heart', 44)) + '</b><small id="fgLeft">' + (run ? 'bpm · ' + left + ' s left' : '60 seconds') + '</small></div></div>';
   h += '<svg id="fgWave" viewBox="0 0 358 60" class="fgw"><polyline fill="none" stroke="#FF6B75" stroke-width="2.5" points=""/></svg>';
   var L = DB.finger.slice(-1)[0];
   if (L && !run) {
     var base = fingerBase(L.t);
-    h += '<section class="c"><span class="mk">LAST RESULT · ' + (dkey(new Date(L.t)) === today() ? hm(L.t) : niceDate(dkey(new Date(L.t))).toUpperCase() + ' ' + hm(L.t)) + '</span><div class="row sb mt"><div><span class="l">Heart rate</span><div class="num" style="font-size:22px">' + L.hr + '</div></div><div><span class="l">HRV</span><div class="num" style="font-size:22px;color:' + (L.hrv && base ? (L.hrv >= base * 0.95 ? '#3DD68C' : L.hrv >= base * 0.8 ? '#F5B544' : '#FF5A5F') : 'inherit') + '">' + (L.hrv || '—') + '<small class="l"> ms</small></div></div><div><span class="l">Breathing</span><div class="num" style="font-size:22px">' + (L.br || '—') + '</div></div></div>' +
+    h += '<section class="c"><span class="mk">LAST RESULT · ' + (dkey(new Date(L.t)) === today() ? hm(L.t) : niceDate(dkey(new Date(L.t))).toUpperCase() + ' ' + hm(L.t)) + '</span><div class="row sb mt"><div><span class="l">Heart rate</span><div class="num" style="font-size:22px">' + L.hr + '</div></div><div><span class="l">HRV</span><div class="num" style="font-size:22px;color:' + (L.hrv && base ? (L.hrv >= base * 0.95 ? PAL.ok : L.hrv >= base * 0.8 ? PAL.warn : PAL.bad) : 'inherit') + '">' + (L.hrv || '—') + '<small class="l"> ms</small></div></div><div><span class="l">Breathing</span><div class="num" style="font-size:22px">' + (L.br || '—') + '</div></div></div>' +
       '<p class="p mt6">' + fingerText(L, base) + '</p></section>';
   }
   if (!run) {
@@ -204,12 +204,12 @@ function fingerText(L, base) {
   if (!L.hrv) return 'Heart rate ' + L.hr + '. The rhythm wasn\'t steady enough to read HRV; next time rest your hand on a table and keep the fingertip light on the lens.';
   if (!base) return 'HRV ' + L.hrv + ' ms. After 3 morning checks Arogya can tell you how this compares with your normal.';
   var r = L.hrv / base;
-  return 'HRV is ' + (r >= 1.05 ? 'above' : r >= 0.95 ? 'at' : 'below') + ' your 2-week usual of ' + base + ': ' + (r >= 0.95 ? '<b style="color:#3DD68C">well recovered</b>.' : r >= 0.8 ? '<b style="color:#F5B544">a little strained</b>. Keep today moderate.' : '<b style="color:#FF5A5F">your body is under strain</b> (poor sleep, illness or stress). Keep today easy.');
+  return 'HRV is ' + (r >= 1.05 ? 'above' : r >= 0.95 ? 'at' : 'below') + ' your 2-week usual of ' + base + ': ' + (r >= 0.95 ? '<b style="color:' + PAL.ok + '">well recovered</b>.' : r >= 0.8 ? '<b style="color:' + PAL.warn + '">a little strained</b>. Keep today moderate.' : '<b style="color:' + PAL.bad + '">your body is under strain</b> (poor sleep, illness or stress). Keep today easy.');
 }
 function fingerTrend() {
   var L = DB.finger.filter(function (f) { return f.hrv; }).slice(-14);
   if (L.length < 2) return '';
-  return '<section class="c"><span class="mk">HRV · LAST ' + L.length + ' CHECKS</span>' + sparkLine(L.map(function (f) { return f.hrv; }), '#3DD68C').replace('class="bsp"', 'class="bsp big"') + '<div class="l">' + L.map(function (f) { return f.hrv; }).join(' · ') + ' ms</div></section>';
+  return '<section class="c"><span class="mk">HRV · LAST ' + L.length + ' CHECKS</span>' + sparkLine(L.map(function (f) { return f.hrv; }), PAL.ok).replace('class="bsp"', 'class="bsp big"') + '<div class="l">' + L.map(function (f) { return f.hrv; }).join(' · ') + ' ms</div></section>';
 }
 ACT.fingerOpen = function () { sheet(null); go('finger'); };
 ACT.fgStart = function () {
@@ -245,7 +245,7 @@ window.onPpg = function (batch) {
   if (hrEl) hrEl.textContent = FG.hr || '··';
   if (lf) lf.textContent = FG.finger ? 'bpm · ' + Math.max(0, Math.ceil((60000 - FG.goodMs) / 1000)) + ' s left' : 'cover the camera';
   if (arc) { var C = 2 * Math.PI * 118; arc.setAttribute('stroke-dasharray', (C * Math.min(1, FG.goodMs / 60000)).toFixed(1) + ' ' + C.toFixed(1)); }
-  var tip = document.querySelector('.fing + svg + p, .mhd + p'); if (tip) tip.innerHTML = FG.finger ? 'Keep still and breathe normally.' : '<b style="color:#F5B544">Cover the camera and the flash fully with your fingertip.</b>';
+  var tip = document.querySelector('.fing + svg + p, .mhd + p'); if (tip) tip.innerHTML = FG.finger ? 'Keep still and breathe normally.' : '<b style="color:' + PAL.warn + '">Cover the camera and the flash fully with your fingertip.</b>';
   if (FG.goodMs >= 60000) fgDone();
 };
 function fgDone() {
@@ -298,7 +298,7 @@ function bodyLinks() {
     if (yes.length < 3 || no.length < 3) return;
     var d = avgOf(yes) - avgOf(no); if (Math.abs(d) < thr) return;
     var bad = goodIfLower ? d > 0 : d < 0;
-    L.push({ chip: name, good: !bad, tone: tone, txt: effName + ' <b style="color:' + (bad ? '#FF8A8E' : '#5FE0A2') + '">' + (d > 0 ? '+' : '−') + Math.abs(Math.round(d)) + (unit || '') + '</b>', n: yes.length, d: Math.abs(d) / thr });
+    L.push({ chip: name, good: !bad, tone: tone, txt: effName + ' <b style="color:' + (bad ? PAL.bad : PAL.ok) + '">' + (d > 0 ? '+' : '−') + Math.abs(Math.round(d)) + (unit || '') + '</b>', n: yes.length, d: Math.abs(d) / thr });
   };
   var A = function (k) { var a = dayA(k); return a && a.logged ? a : null; };
   cmp(function (k) { var a = A(k); return a && a.last != null ? a.last >= 22 * 60 : null; }, function (k1) { var s = sleepFor(k1); return s && !s.est ? s.score : null; }, 'Late dinner', 'Sleep score', '', 4, false);
@@ -359,18 +359,18 @@ ROUTES.body = function () {
   var beds = sl.map(function (s) { return minOfDay(s.start); }), bedA = avgOf(beds), bedS = sd(beds);
   var tile = function (lab, val, unit, sub, col) { return '<div class="mtile st"><span class="mk">' + lab + '</span><b class="num">' + val + (unit ? '<small>' + unit + '</small>' : '') + '</b><em' + (col ? ' style="color:' + col + '"' : '') + '>' + sub + '</em></div>'; };
   h += '<div class="mtiles">' +
-    tile('RESTING HR', rest ? Math.round(rest) : '—', 'bpm', rest && restP ? (Math.round(rest - restP) === 0 ? 'same as before' : (rest > restP ? '↑ ' : '↓ ') + Math.abs(Math.round(rest - restP)) + ' vs the period before') : rest ? 'calm waking minutes' : 'wear the watch', rest && restP ? (rest - restP >= 2 ? '#F5B544' : rest - restP <= -2 ? '#3DD68C' : '') : '') +
-    tile('NIGHT HR DROP', dip != null ? Math.round(dip) : '—', '%', dip == null ? 'needs watch at night' : dip >= 10 && dip <= 20 ? 'healthy (10–20%)' : dip < 10 ? 'small drop: aim for 10–20%' : 'large drop: fine', dip == null ? '' : dip >= 10 ? '#3DD68C' : '#F5B544') +
-    tile('SLEEP', asl ? hmin(asl) : '—', '', asl ? 'average · ' + (BOD.p === '7' ? (debt >= 30 ? 'short by ' + hmin(debt) + ' this week' : 'no sleep debt this week') : sl.length + ' nights') : 'no nights yet', asl ? (asl >= 420 ? '#3DD68C' : asl >= 360 ? '' : '#F5B544') : '') +
-    tile('BEDTIME', bedA ? clock(bedA).replace(/ (am|pm)/, '') : '—', bedA ? (Math.round(bedA) % 1440 < 720 ? 'am' : 'pm') : '', bedS != null ? 'varies ±' + Math.round(bedS) + ' min' : 'need 2+ nights', bedS != null ? (bedS <= 30 ? '#3DD68C' : bedS <= 60 ? '#F5B544' : '#FF5A5F') : '') + '</div>';
+    tile('RESTING HR', rest ? Math.round(rest) : '—', 'bpm', rest && restP ? (Math.round(rest - restP) === 0 ? 'same as before' : (rest > restP ? '↑ ' : '↓ ') + Math.abs(Math.round(rest - restP)) + ' vs the period before') : rest ? 'calm waking minutes' : 'wear the watch', rest && restP ? (rest - restP >= 2 ? PAL.warn : rest - restP <= -2 ? PAL.ok : '') : '') +
+    tile('NIGHT HR DROP', dip != null ? Math.round(dip) : '—', '%', dip == null ? 'needs watch at night' : dip >= 10 && dip <= 20 ? 'healthy (10–20%)' : dip < 10 ? 'small drop: aim for 10–20%' : 'large drop: fine', dip == null ? '' : dip >= 10 ? PAL.ok : PAL.warn) +
+    tile('SLEEP', asl ? hmin(asl) : '—', '', asl ? 'average · ' + (BOD.p === '7' ? (debt >= 30 ? 'short by ' + hmin(debt) + ' this week' : 'no sleep debt this week') : sl.length + ' nights') : 'no nights yet', asl ? (asl >= 420 ? PAL.ok : asl >= 360 ? '' : PAL.warn) : '') +
+    tile('BEDTIME', bedA ? clock(bedA).replace(/ (am|pm)/, '') : '—', bedA ? (Math.round(bedA) % 1440 < 720 ? 'am' : 'pm') : '', bedS != null ? 'varies ±' + Math.round(bedS) + ' min' : 'need 2+ nights', bedS != null ? (bedS <= 30 ? PAL.ok : bedS <= 60 ? PAL.warn : PAL.bad) : '') + '</div>';
   /* sleep stages */
   var st = { deep: 0, light: 0, rem: 0, awake: 0 }; K.forEach(function (x) { if (x.deep != null) { st.deep += x.deep; st.light += x.light; st.rem += x.rem; st.awake += x.awake; } });
   var tot = st.deep + st.light + st.rem + st.awake;
   if (tot > 0) {
     var pc = function (v) { return Math.round(v / tot * 100); }, dp = pc(st.deep);
     var early = [], late = []; bodyKeys(60).forEach(function (k) { var a = dayA(addDays(k, -1)), x = bh(k); if (!a || a.last == null || x.deep == null) return; (a.last <= 21 * 60 ? early : late).push(x.deep / Math.max(1, x.deep + x.light + x.rem) * 100); });
-    h += '<section class="c"><span class="mk">SLEEP STAGES</span><div class="sbar"><i style="width:' + pc(st.deep) + '%;background:#5B7CFF"></i><i style="width:' + pc(st.light) + '%;background:#3a4a8f"></i><i style="width:' + pc(st.rem) + '%;background:#9B8CFF"></i><i style="width:' + pc(st.awake) + '%;background:#F5B544"></i></div>' +
-      '<div class="mleg"><span><i style="background:#5B7CFF"></i>Deep ' + pc(st.deep) + '%</span><span><i style="background:#3a4a8f"></i>Light ' + pc(st.light) + '%</span><span><i style="background:#9B8CFF"></i>REM ' + pc(st.rem) + '%</span><span><i style="background:#F5B544"></i>Awake ' + pc(st.awake) + '%</span></div>' +
+    h += '<section class="c"><span class="mk">SLEEP STAGES</span><div class="sbar"><i style="width:' + pc(st.deep) + '%;background:' + PAL.acc + '"></i><i style="width:' + pc(st.light) + '%;background:' + PAL.lite + '"></i><i style="width:' + pc(st.rem) + '%;background:' + PAL.rem + '"></i><i style="width:' + pc(st.awake) + '%;background:' + PAL.warn + '"></i></div>' +
+      '<div class="mleg"><span><i style="background:' + PAL.acc + '"></i>Deep ' + pc(st.deep) + '%</span><span><i style="background:' + PAL.lite + '"></i>Light ' + pc(st.light) + '%</span><span><i style="background:' + PAL.rem + '"></i>REM ' + pc(st.rem) + '%</span><span><i style="background:' + PAL.warn + '"></i>Awake ' + pc(st.awake) + '%</span></div>' +
       '<p class="p mt6">' + (dp < 13 ? 'Deep sleep is low (healthy is 13–23%).' : dp > 23 ? 'Plenty of deep sleep.' : 'Deep sleep is in the healthy range.') + (early.length >= 3 && late.length >= 3 && avgOf(early) - avgOf(late) >= 2 ? ' Your deep sleep is ' + Math.round(avgOf(early) - avgOf(late)) + ' points higher after dinner by 9 pm.' : '') + (pc(st.awake) > 12 ? ' You spend a lot of the night awake.' : '') + '</p></section>';
   }
   /* night oxygen */
@@ -379,7 +379,7 @@ ROUTES.body = function () {
     (flag.length ? 'SpO₂ dipped below 90% on ' + flag.length + ' of ' + ox.length + ' nights, lowest ' + Math.min.apply(null, ox.map(function (o) { return o.min; })) + '%.' + (flag.length >= 2 ? ' Repeated dips at night can raise BP. Show this to your doctor if it keeps happening.' : '') : 'Average ' + Math.round(avgOf(ox.map(function (o) { return o.avg; }))) + '% across ' + ox.length + ' nights, no worrying dips.') + '</p></section>';
   /* skin temperature */
   var skn = keys.map(function (k) { return bh(k).skin; }), lastSk = skn.filter(Boolean).slice(-1)[0], skB = median(bodyKeys(30).slice(0, -1).map(function (k) { return bh(k).skin; }).filter(Boolean));
-  if (lastSk && skB) { var dsk = lastSk - skB; h += '<section class="c' + (dsk >= 0.5 ? ' flag' : '') + '"><span class="mk">SKIN TEMPERATURE AT NIGHT</span><p class="p">' + (dsk >= 0.5 ? 'Last night was <b style="color:#F5B544">' + dsk.toFixed(1) + '° warmer</b> than your usual. That often comes a day before a cold or fever, or after a heavy late meal or alcohol. Rest and drink water.' : 'Last night was ' + (dsk >= 0 ? '+' : '') + dsk.toFixed(1) + '° from your usual. Normal.') + '</p></section>'; }
+  if (lastSk && skB) { var dsk = lastSk - skB; h += '<section class="c' + (dsk >= 0.5 ? ' flag' : '') + '"><span class="mk">SKIN TEMPERATURE AT NIGHT</span><p class="p">' + (dsk >= 0.5 ? 'Last night was <b style="color:' + PAL.warn + '">' + dsk.toFixed(1) + '° warmer</b> than your usual. That often comes a day before a cold or fever, or after a heavy late meal or alcohol. Rest and drink water.' : 'Last night was ' + (dsk >= 0 ? '+' : '') + dsk.toFixed(1) + '° from your usual. Normal.') + '</p></section>'; }
   else if (DB.health && DB.health.errors && DB.health.errors.some(function (e) { return /skin/i.test(e); })) h += '<section class="c"><span class="mk">SKIN TEMPERATURE</span><p class="p">Allow Arogya to read skin temperature and floors in Samsung Health.</p><button class="mbtn sm mt" data-act="shConnect">Allow</button></section>';
   /* links */
   var LK = bodyLinks();
@@ -387,7 +387,7 @@ ROUTES.body = function () {
   /* body composition */
   var bc = bodyComp();
   if (bc) {
-    var cc = function (v, goodDown) { return v == null ? 'var(--mute)' : Math.abs(v) < 0.2 ? 'var(--ink)' : (v < 0) === goodDown ? '#3DD68C' : '#F5B544'; };
+    var cc = function (v, goodDown) { return v == null ? 'var(--mute)' : Math.abs(v) < 0.2 ? 'var(--ink)' : (v < 0) === goodDown ? PAL.ok : PAL.warn; };
     h += '<section class="c"><span class="mk">BODY COMPOSITION · ' + bc.days + ' DAYS</span><div class="row sb mt"><div><span class="l">Weight</span><div class="num" style="font-size:19px;color:' + cc(bc.kg, true) + '">' + (bc.kg > 0 ? '+' : '') + n1(bc.kg) + '<small class="l"> kg</small></div></div><div><span class="l">Body fat</span><div class="num" style="font-size:19px;color:' + cc(bc.fat, true) + '">' + (bc.fat > 0 ? '+' : '') + n1(bc.fat) + '</div></div><div><span class="l">Muscle</span><div class="num" style="font-size:19px;color:' + cc(bc.mus, false) + '">' + (bc.mus == null ? '—' : (bc.mus > 0 ? '+' : '') + n1(bc.mus)) + '</div></div></div>' +
       '<p class="p">' + (bc.kg < -0.3 ? (bc.fat < 0 && (bc.mus == null || bc.mus > -0.3 * Math.abs(bc.kg)) ? 'Most of what you lost is fat. ' : 'Part of what you lost is muscle. ') : bc.kg > 0.3 ? 'Weight is up. ' : 'Weight is steady. ') + (bc.mus != null && bc.mus < -0.2 ? 'Muscle dipped: protein is ' + Math.round(periodA(bodyKeys(30)).p) + '% of your need on average. Add dal, paneer or chana to lunch and dinner, and 2 band sessions a week.' : bc.mus != null && bc.mus > 0.2 ? 'Muscle is up: your protein and strength work are paying off.' : '') + (bc.fatPct ? ' Body fat now ' + n1(bc.fatPct) + '%.' : '') + '</p></section>';
   }
@@ -395,8 +395,8 @@ ROUTES.body = function () {
   var wk = workouts(keys);
   if (wk && wk.mins) {
     var zt = wk.z.reduce(function (a, b) { return a + b; }, 0) || 1, zp = wk.z.map(function (v) { return Math.round(v / zt * 100); });
-    h += '<section class="c"><span class="mk">WORKOUTS · HEART-RATE ZONES</span><div class="l">' + wk.n + ' workouts · ' + wk.mins + ' min with heart rate · ' + n0(wk.kcal) + ' kcal</div><div class="sbar" style="height:14px"><i style="width:' + zp[0] + '%;background:#3a4a8f"></i><i style="width:' + zp[1] + '%;background:#3DD68C"></i><i style="width:' + zp[2] + '%;background:#F5B544"></i><i style="width:' + zp[3] + '%;background:#FF5A5F"></i></div>' +
-      '<div class="mleg"><span><i style="background:#3a4a8f"></i>Easy ' + zp[0] + '%</span><span><i style="background:#3DD68C"></i>Fat-burn ' + zp[1] + '%</span><span><i style="background:#F5B544"></i>Cardio ' + zp[2] + '%</span><span><i style="background:#FF5A5F"></i>Peak ' + zp[3] + '%</span></div>' +
+    h += '<section class="c"><span class="mk">WORKOUTS · HEART-RATE ZONES</span><div class="l">' + wk.n + ' workouts · ' + wk.mins + ' min with heart rate · ' + n0(wk.kcal) + ' kcal</div><div class="sbar" style="height:14px"><i style="width:' + zp[0] + '%;background:' + PAL.lite + '"></i><i style="width:' + zp[1] + '%;background:' + PAL.ok + '"></i><i style="width:' + zp[2] + '%;background:' + PAL.warn + '"></i><i style="width:' + zp[3] + '%;background:' + PAL.bad + '"></i></div>' +
+      '<div class="mleg"><span><i style="background:' + PAL.lite + '"></i>Easy ' + zp[0] + '%</span><span><i style="background:' + PAL.ok + '"></i>Fat-burn ' + zp[1] + '%</span><span><i style="background:' + PAL.warn + '"></i>Cardio ' + zp[2] + '%</span><span><i style="background:' + PAL.bad + '"></i>Peak ' + zp[3] + '%</span></div>' +
       '<p class="p mt6">' + (zp[1] + zp[2] >= 50 ? 'Most of your workout time is in the zones that help BP and weight.' : 'Most workout time is easy effort. Walk a little faster, enough that talking gets harder, to help BP.') + (wk.rec != null ? ' Heart rate drops by ' + wk.rec + ' in the first minute after a workout' + (wk.rec >= 20 ? ': a sign of good fitness.' : wk.rec >= 12 ? ': normal.' : ': on the slow side; regular brisk walks improve it.') : '') + '</p></section>';
   }
   /* office */

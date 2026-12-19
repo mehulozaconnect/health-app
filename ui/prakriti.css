@@ -1,0 +1,130 @@
+/* ===== Prakriti skin: light sage, saffron, soft serif numbers ===== */
+html[data-theme=glass][data-skin=prakriti]{--bg:#EEF1E8;--card:#FFFFFF;--card2:#F6F8F2;--field:#F6F8F2;--ink:#1E2B22;--mute:#66736A;--line:#E6EBE0;--track:#E3E8DC;
+  --g:#2E7D4F;--g3:#E2892B;--g2:rgba(46,125,79,.10);--mint:#D7E8D5;--onmint:#2E5C3E;--warn:#C0660F;--warnbg:#FCEBD8;--warntx:#8A4A0B;--bad:#C23B3B;--badbg:#FBE4E1;
+  --w:#3F6EA8;--wbg:#E5EEF7;--pur:#7A5AA6;--purbg:#EEE7F6;--dark:linear-gradient(135deg,#2F4A37,#2E7D4F);--grad:linear-gradient(135deg,#2E7D4F,#3F8F5E);
+  --on:#fff;--edge:#DCE2D3;--shadow:none;--navbg:#1E2B22;--gshadow:rgba(46,125,79,.25);--darkink:#fff;--darkmute:rgba(255,255,255,.85);--darkacc:#F2B36B}
+html[data-skin=prakriti],html[data-skin=prakriti] body{font-family:Ma,Inter,system-ui,sans-serif}
+html[data-skin=prakriti] body{background:#EEF1E8;color:var(--ink)}
+html[data-skin=prakriti] .num,html[data-skin=prakriti] h1.big,html[data-skin=prakriti] .qlh,html[data-skin=prakriti] .mh2,html[data-skin=prakriti] .bgr{font-family:Fr,Georgia,serif;font-weight:600;letter-spacing:-.01em}
+html[data-skin=prakriti] h1.big{font-size:26px}
+html[data-skin=prakriti] .c{background:#fff;border:1px solid var(--edge);border-radius:24px;box-shadow:none;backdrop-filter:none}
+html[data-skin=prakriti] .sheet{background:#FBFCF8;border-top:1px solid var(--edge)}
+html[data-skin=prakriti] .mk{color:#66736A;letter-spacing:.12em}
+html[data-skin=prakriti] .btn:not(.sec){background:#2E7D4F;color:#fff}
+html[data-skin=prakriti] .btn.sec,html[data-skin=prakriti] .chip{background:#F1F4EC;color:var(--ink)}
+/* nav: dark green bar, saffron + */
+html[data-skin=prakriti] #nav.n5{left:14px;right:14px;bottom:12px;height:66px;border-radius:22px;background:#1E2B22;border:0;box-shadow:0 10px 26px rgba(30,43,34,.25)}
+html[data-skin=prakriti] #nav .ni{color:#9DAA9F;font-family:Ma}
+html[data-skin=prakriti] #nav .ni.on{color:#fff}
+html[data-skin=prakriti] #nav .ni.on:before{background:rgba(255,255,255,.12)}
+html[data-skin=prakriti] .nplus{width:54px;height:54px;border-radius:18px;margin-top:0;background:#E2892B;box-shadow:none}
+/* header and day pickers */
+html[data-skin=prakriti] .mhi small{color:#66736A;font-size:14px}
+html[data-skin=prakriti] .mhi b{font-family:Fr,serif;font-weight:600;font-size:28px}
+html[data-skin=prakriti] .mic{background:#fff;border:1px solid var(--edge);border-radius:14px;color:var(--ink)}
+html[data-skin=prakriti] .mdate{background:#fff;border:1px solid var(--edge)}
+html[data-skin=prakriti] .mdate button{background:#F1F4EC;color:var(--ink)}
+html[data-skin=prakriti] .live.stale{background:#FCEBD8;color:#8A4A0B}
+/* the day card */
+.pday{background:#fff;border:1px solid var(--edge);border-radius:28px;padding:18px 18px 16px}
+.psc{display:flex;align-items:flex-end;gap:12px;background:none;border:0;padding:0;text-align:left;color:var(--ink);cursor:pointer;width:100%}
+.psc b{font-size:78px;line-height:.9}
+.psc span{font-size:13px;font-weight:600;color:#66736A;padding-bottom:10px;line-height:1.4}
+.ppath{position:relative;height:8px;border-radius:4px;background:#E3E8DC;margin:18px 6px 6px}
+.ppath i{display:block;height:100%;border-radius:4px;background:#2E7D4F}
+.ppath s{position:absolute;top:-6px;width:20px;height:20px;border-radius:50%;background:#E2892B;border:4px solid #fff;box-shadow:0 0 0 1px #DCE2D3;transform:translateX(-50%)}
+.ppl{display:flex;justify-content:space-between;font-size:11px;font-weight:500;color:#8A968C;margin:0 2px}
+.pqs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.pq{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:#F6F8F2;border:0;border-radius:18px;padding:12px 14px;text-align:left;color:var(--ink);cursor:pointer;font:inherit}
+.pq small{font-size:12.5px;font-weight:600;color:#66736A}
+.pq b{font-size:28px;line-height:1.15}
+.pq em{font-style:normal;font-size:12px;color:#8A968C}
+/* insight card: deep green */
+html[data-skin=prakriti] .mins{background:#2F4A37!important;border:0;color:#EAF2E4}
+html[data-skin=prakriti] .mins .mk{color:#F2B36B}
+html[data-skin=prakriti] .mins p{color:#E3EEDD}
+html[data-skin=prakriti] .mins small{color:#F2B36B}
+/* food, gauge, macros */
+html[data-skin=prakriti] .mbtn{background:#2E7D4F;color:#fff}
+html[data-skin=prakriti] .mbtn.ghost{background:#F1F4EC;color:var(--ink)}
+html[data-skin=prakriti] .mtabs button{border-color:var(--edge);color:#66736A}
+html[data-skin=prakriti] .mtabs button.on{background:#1E2B22;color:#fff;border-color:#1E2B22}
+html[data-skin=prakriti] .mfi{border-top-color:var(--line)}
+html[data-skin=prakriti] .mgauge path:first-child{stroke:#E3E8DC}
+html[data-skin=prakriti] .mgauge b small{font-family:Ma}
+html[data-skin=prakriti] .mmac div>i{background:#E9EDE3}
+html[data-skin=prakriti] .lnk{color:#2E7D4F}
+/* body signals and calendar */
+html[data-skin=prakriti] .mtile{background:#fff;border:1px solid var(--edge);color:var(--ink)}
+html[data-skin=prakriti] .mtile b small{font-family:Ma}
+html[data-skin=prakriti] .mchips button{border-color:var(--edge);color:#66736A}
+html[data-skin=prakriti] .mchips button.on{background:#E3EFE3;color:#2E5C3E;border-color:#B9D3BC}
+html[data-skin=prakriti] .mcd{background:#F6F8F2;color:var(--ink)}
+html[data-skin=prakriti] .mcd.td{border-color:#2E7D4F}
+/* quick log */
+html[data-skin=prakriti] .qlbig,html[data-skin=prakriti] .qlg button{background:#fff;border-color:var(--edge);color:var(--ink)}
+html[data-skin=prakriti] .qli{background:#E3EFE3;color:#2E7D4F}
+html[data-skin=prakriti] .qlbig.ins .qli{background:#FCEBD8;color:#C0660F}
+html[data-skin=prakriti] .qlgo{background:#2E7D4F}
+html[data-skin=prakriti] .qlgo.w{background:#F1F4EC;color:var(--ink)}
+html[data-skin=prakriti] .qlg svg{color:#2E7D4F}
+/* insights */
+html[data-skin=prakriti] .iswitch{background:#fff;border-color:var(--edge)}
+html[data-skin=prakriti] .iswitch button{font-family:Fr,serif;color:#66736A}
+html[data-skin=prakriti] .iswitch button.on{background:#1E2B22;color:#fff}
+html[data-skin=prakriti] .iseg{background:#E3E8DC}
+html[data-skin=prakriti] .iseg button.on{background:#fff;color:var(--ink)}
+html[data-skin=prakriti] .bring circle:first-child{stroke:#E3E8DC}
+html[data-skin=prakriti] .bring b small{font-family:Ma}
+html[data-skin=prakriti] .bhero p{color:#3A4A3E}
+html[data-skin=prakriti] .mlab.bad{color:#C23B3B}
+html[data-skin=prakriti] .mlab.ok{color:#2E7D4F}
+html[data-skin=prakriti] .brow{background:#fff;border-color:var(--edge);color:var(--ink)}
+html[data-skin=prakriti] .brow.bad{border-left-color:#C23B3B}
+html[data-skin=prakriti] .brow.ok{border-left-color:#2E7D4F}
+html[data-skin=prakriti] .brow.bad .num{color:#C23B3B}
+html[data-skin=prakriti] .brow.ok .num{color:#2E7D4F}
+html[data-skin=prakriti] .breach,html[data-skin=prakriti] .msl,html[data-skin=prakriti] .mrec{background:#F3F7EE!important}
+html[data-skin=prakriti] .medbar,html[data-skin=prakriti] .sbar{background:#E9EDE3}
+html[data-skin=prakriti] .chip.w{background:#FCEBD8;color:#8A4A0B}
+html[data-skin=prakriti] .chip.g{background:#E3EFE3;color:#2E5C3E}
+html[data-skin=prakriti] .chip.r{background:#FBE4E1;color:#9E2F2F}
+html[data-skin=prakriti] .mpill,html[data-skin=prakriti] .mnw{background:#FCEBD8;color:#8A4A0B}
+html[data-skin=prakriti] .mrow svg{color:#2E7D4F}
+html[data-skin=prakriti] .tgl{background:#DCE2D3}
+html[data-skin=prakriti] .tgl.on{background:#2E7D4F}
+html[data-skin=prakriti] .fing{background:radial-gradient(circle at 50% 45%,#5d7a63 0,#2F4A37 65%,#1E2B22 100%)}
+html[data-skin=prakriti] .fing.on{background:radial-gradient(circle at 50% 45%,#ff4d5a 0,#a3102a 55%,#3a0712 100%)}
+html[data-skin=prakriti] .ihero,html[data-skin=prakriti] .ifocus{background:#fff}
+html[data-skin=prakriti] .ifocus{background:linear-gradient(160deg,#2F4A37,#2E7D4F);color:#fff;box-shadow:none}
+html[data-skin=prakriti] .ich.g{background:#E3EFE3;color:#2E5C3E}
+html[data-skin=prakriti] .ich.w{background:#FCEBD8;color:#8A4A0B}
+html[data-skin=prakriti] .itile b,html[data-skin=prakriti] .ibig{font-family:Fr,serif;font-weight:600}
+
+/* ===== new sleep screen (both skins) ===== */
+.slring{position:relative;width:240px;height:240px;margin:6px auto 12px}
+.slring svg{position:absolute;inset:0;width:100%;height:100%}
+.slring>div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.slring b{font-size:52px;line-height:1}.slring b small{font-size:22px}
+.slring span{font-size:11px;letter-spacing:.16em;font-weight:700;color:var(--mute);margin-top:6px}
+.slrow{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line);font-size:12px;font-weight:700;letter-spacing:.07em}
+.slrow:first-child{border-top:0;padding-top:4px}
+.slrow .f{flex:1}
+.slrow .sg{display:flex;gap:3px;width:66px}.slrow .sg i{flex:1;height:4px;border-radius:2px;background:var(--track)}
+.slrow b{width:56px;text-align:right;font-size:16px;letter-spacing:0}
+.slleg{display:flex;gap:12px;font-size:11.5px;color:var(--mute);margin-top:8px}.slleg i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.slins{background:linear-gradient(160deg,rgba(63,110,168,.12),rgba(255,255,255,0))!important}
+html[data-skin=prakriti] .slins{background:#2F4A37!important;color:#EAF2E4;border:0}
+html[data-skin=prakriti] .slins p{color:#E3EEDD}
+.slbig{font-size:26px;margin-top:6px}.slbig small{font-family:inherit;font-size:12.5px;margin-left:6px}
+.slst{padding:9px 0}.slst b{font-size:12px;letter-spacing:.1em}.slst em{font-style:normal;font-size:12px;font-weight:700;margin-left:6px}
+.sltrk{position:relative;height:12px;border-radius:6px;background:repeating-linear-gradient(135deg,var(--track) 0 4px,transparent 4px 8px);margin-top:7px;overflow:hidden}
+.sltrk i{display:block;height:100%;border-radius:6px}
+.sltrk s{position:absolute;top:0;bottom:0;background:rgba(127,127,127,.22);border-left:1.5px solid var(--mute);border-right:1.5px solid var(--mute)}
+.slax{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-top:4px}
+.slweek{display:flex;align-items:flex-end;gap:8px;height:170px;margin-top:12px}
+.slweek button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;height:100%;background:none;border:0;padding:0;color:var(--ink);font:inherit;cursor:pointer}
+.slweek small{font-size:11px;color:var(--mute)}.slweek i{width:100%;border-radius:7px 7px 4px 4px;display:block;min-height:4px}.slweek span{font-size:11px;color:var(--mute)}
+.slweek .on i{outline:2px solid var(--ink);outline-offset:1px}
+.sltl{font-size:10px;text-anchor:middle;font-family:inherit}
+.slhelp p{margin-top:8px;font-size:14px;line-height:1.45}

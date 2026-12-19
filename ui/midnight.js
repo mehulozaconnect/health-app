@@ -2,10 +2,9 @@
    a new Home (score orb, today's insight, today's food, calories gauge, medicines, body signals, score calendar)
    and a score breakdown in Insights (pulling it down / holding steady, medicines analysis). */
 'use strict';
-THEMES.unshift(['midnight', 'Midnight', 'Dark navy with glowing scores', 1, '#0B0F1C', '#3A63FF', '#3DD68C', 'new', 1]);
+THEMES.unshift(['midnight', 'Midnight', 'Dark navy with glowing scores', 1, '#0B0F1C', '#3A63FF', PAL.ok, 'new', 1]);
 (function () { var o = themeOf; themeOf = function () { if (!DB.settings.themeV4) { DB.settings.themeV4 = 1; DB.settings.themeV3 = 1; DB.settings.theme = 'midnight'; DB.settings.themeRotate = false; } return o(); }; })();
 IC.plus2 = '<path d="M12 5v14M5 12h14"/>';
-SC_OK = '#3DD68C'; SC_WARN = '#F5B544'; SC_BAD = '#FF5A5F';
 NAV.length = 0;
 [['home', 'Home', 'home'], ['food', 'Food', 'food'], ['+', '', ''], ['ex', 'Exercise', 'dumb'], ['ins', 'Insights', 'chart']].forEach(function (n) { NAV.push(n); });
 /* screens that used to have their own tab keep the bar, with Home lit */
@@ -37,7 +36,7 @@ ACT.qlTo = function (el) { sheet(null); go(el.getAttribute('data-to')); };
 
 /* ---------- Home ---------- */
 var HK = null, HMEAL = null, HCAL = { m: 'score', ym: null };
-function hscol(s) { return s == null ? 'var(--mute)' : s >= 70 ? '#3DD68C' : s >= 55 ? '#F5B544' : '#FF5A5F'; }
+function hscol(s) { return s == null ? 'var(--mute)' : s >= 70 ? PAL.ok : s >= 55 ? PAL.warn : PAL.bad; }
 function hmin(m) { return Math.floor(m / 60) + 'h ' + pad(Math.round(m % 60)) + 'm'; }
 /* merged() is newest first: the latest reading of the day by default, the morning one with first=true */
 function bpOn(k, first) { var r = merged('bp').filter(function (x) { return dkey(new Date(x.t)) === k; }); return r.length ? (first ? r[r.length - 1] : r[0]) : null; }
@@ -56,11 +55,11 @@ ROUTES.home = function () {
   /* the orb */
   var bp = bpOn(k) || (isT ? merged('bp')[0] : null), sl = sleepFor(k), C = 2 * Math.PI * 65, pct = (A.score || 0) / 100;
   var q = function (pos, lab, to, val, col, sub) { return '<button class="mq ' + pos + '" data-act="go" data-to="' + to + '"><span class="mk">' + lab + ' ›</span><b class="num" style="color:' + col + '">' + val + '</b><small>' + sub + '</small></button>'; };
-  h += '<section class="mhero"><div class="mlogo">AROGYA</div>' +
+  h += (typeof praHero === 'function' && themeOf()[0] === 'prakriti') ? praHero(A, bp, sl, k, isT) : '<section class="mhero"><div class="mlogo">AROGYA</div>' +
     q('tl', 'FOOD', 'food', A.food == null ? '—' : A.food, hscol(A.food), A.n ? n0(A.kcal) + ' kcal' : 'not logged') +
     q('tr', 'SLEEP', 'sleep', A.sleep == null ? '—' : A.sleep, hscol(A.sleep), sl && (sl.asleep || sl.min) ? hmin(sl.asleep || sl.min) : 'no data') +
     q('bl', 'MOVE', 'yoga', A.move == null ? '—' : A.move, hscol(A.move), A.actMin + ' min' + (A.steps ? ' · ' + n0(A.steps) + ' steps' : '')) +
-    q('br', 'BP', 'bp', bp ? bp.sys + '/' + bp.dia : '—', bp ? (bp.sys < 130 && bp.dia < 85 ? '#3DD68C' : bp.sys < 140 ? '#F5B544' : '#FF5A5F') : 'var(--mute)', bp ? (dkey(new Date(bp.t)) === k ? hm(bp.t) : ago(bp.t)) : 'log a reading') +
+    q('br', 'BP', 'bp', bp ? bp.sys + '/' + bp.dia : '—', bp ? (bp.sys < 130 && bp.dia < 85 ? PAL.ok : bp.sys < 140 ? PAL.warn : PAL.bad) : 'var(--mute)', bp ? (dkey(new Date(bp.t)) === k ? hm(bp.t) : ago(bp.t)) : 'log a reading') +
     '<button class="morb" data-act="go" data-to="ins" aria-label="Score breakdown"><svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="65" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="5"/><circle cx="70" cy="70" r="65" fill="none" stroke="' + hscol(A.score) + '" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (C * pct).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 70 70)"/></svg><b class="num">' + (A.score == null ? '—' : A.score) + '</b></button></section>';
   /* today's insight */
   if (isT) {
@@ -81,8 +80,8 @@ ROUTES.home = function () {
   var b = budgetFor(k), t = dayTotals(k), tg = macroTargets(), bud = A.bud, f = clamp(t.kcal / Math.max(1, bud), 0, 1), arcL = Math.PI * 120;
   var mc = function (lab, v, tv, col) { var p = Math.round(v / Math.max(1, tv) * 100); return '<div><span>' + lab + ' <em style="color:' + col + '">' + p + '%</em></span><i><i style="width:' + Math.min(100, p) + '%;background:' + col + '"></i></i></div>'; };
   h += '<section class="c" data-act="go" data-to="food"><span class="mk">CALORIES</span><div class="l">' + ({ lose: 'Lose weight', gain: 'Gain weight' }[DB.profile.goal] || 'Maintain weight') + ' · budget ' + n0(bud) + (b.earned ? ' (half of the ' + n0(b.earned) + ' you burned added)' : '') + '</div>' +
-    '<div class="mgauge"><svg viewBox="0 0 300 165"><path d="M30 150 A120 120 0 0 1 270 150" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="16" stroke-linecap="round"/><path d="M30 150 A120 120 0 0 1 270 150" fill="none" stroke="' + (t.kcal > bud * 1.05 ? '#FF5A5F' : '#3DD68C') + '" stroke-width="16" stroke-linecap="round" stroke-dasharray="' + (arcL * f).toFixed(1) + ' ' + arcL.toFixed(1) + '"/></svg><b class="num">' + n0(t.kcal) + '<small> kcal</small></b><span class="num">/ ' + n0(b.total) + '</span></div>' +
-    '<div class="mmac">' + mc('Protein', t.p, tg.p, '#F5B544') + mc('Carbs', t.c, tg.c, '#5B7CFF') + mc('Fats', t.f, tg.f, '#FF5A5F') + '</div></section>';
+    '<div class="mgauge"><svg viewBox="0 0 300 165"><path d="M30 150 A120 120 0 0 1 270 150" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="16" stroke-linecap="round"/><path d="M30 150 A120 120 0 0 1 270 150" fill="none" stroke="' + (t.kcal > bud * 1.05 ? PAL.bad : PAL.ok) + '" stroke-width="16" stroke-linecap="round" stroke-dasharray="' + (arcL * f).toFixed(1) + ' ' + arcL.toFixed(1) + '"/></svg><b class="num">' + n0(t.kcal) + '<small> kcal</small></b><span class="num">/ ' + n0(b.total) + '</span></div>' +
+    '<div class="mmac">' + mc('Protein', t.p, tg.p, PAL.warn) + mc('Carbs', t.c, tg.c, PAL.acc) + mc('Fats', t.f, tg.f, PAL.bad) + '</div></section>';
   /* medicines */
   if (isT) {
     var mcard = medsCard();
@@ -94,11 +93,11 @@ ROUTES.home = function () {
   var tile = function (to, lab, val, unit, sub, sp) { return '<button class="mtile" data-act="go" data-to="' + to + '"><span class="mk">' + lab + '</span><b class="num">' + val + (unit ? '<small>' + unit + '</small>' : '') + '</b><em>' + sub + '</em>' + (sp || '') + '</button>'; };
   h += '<div class="msec"><span class="mk">BODY SIGNALS</span><small>Latest readings · from your watch and logs</small></div><div class="mtiles">' +
     tile('vitals', 'HEART RATE', hr ? hr.bpm || hr.v || hr.hr || '—' : '—', 'bpm', hr ? ago(hr.t) : 'no data', '') +
-    tile('bp', 'BP', bps[0] ? bps[0].sys + '/' + bps[0].dia : '—', '', bps[0] ? ago(bps[0].t) : 'tap to log', sparkLine(bps.slice(0, 10).reverse().map(function (x) { return x.sys; }), bps[0] && bps[0].sys < 130 ? '#3DD68C' : '#F5B544')) +
-    tile('sugar', 'SUGAR', sug[0] ? sug[0].val : '—', 'mg/dL', sug[0] ? (sug[0].type || '') + ' · ' + ago(sug[0].t) : 'tap to log', sparkLine(sug.slice(0, 10).reverse().map(function (x) { return x.val; }), '#5B7CFF')) +
-    tile('weight', 'WEIGHT', w[0] ? n1(w[0].kg) : '—', 'kg', w[1] ? (w[0].kg - w[1].kg > 0 ? '+' : '') + n1(w[0].kg - w[1].kg) + ' since last' : w[0] ? ago(w[0].t) : 'tap to log', sparkLine(w.slice(0, 10).reverse().map(function (x) { return x.kg; }), '#3DD68C')) +
-    tile('sleep', 'SLEEP', sl && (sl.asleep || sl.min) ? hmin(sl.asleep || sl.min) : '—', '', sl ? 'score ' + sl.score : 'no data', sparkLine(sl7, '#9B8CFF')) +
-    tile('yoga', 'STEPS', A.steps != null ? n0(A.steps) : '—', '', A.actMin + ' active min', sparkLine(st7, '#5B7CFF')) + '</div>';
+    tile('bp', 'BP', bps[0] ? bps[0].sys + '/' + bps[0].dia : '—', '', bps[0] ? ago(bps[0].t) : 'tap to log', sparkLine(bps.slice(0, 10).reverse().map(function (x) { return x.sys; }), bps[0] && bps[0].sys < 130 ? PAL.ok : PAL.warn)) +
+    tile('sugar', 'SUGAR', sug[0] ? sug[0].val : '—', 'mg/dL', sug[0] ? (sug[0].type || '') + ' · ' + ago(sug[0].t) : 'tap to log', sparkLine(sug.slice(0, 10).reverse().map(function (x) { return x.val; }), PAL.acc)) +
+    tile('weight', 'WEIGHT', w[0] ? n1(w[0].kg) : '—', 'kg', w[1] ? (w[0].kg - w[1].kg > 0 ? '+' : '') + n1(w[0].kg - w[1].kg) + ' since last' : w[0] ? ago(w[0].t) : 'tap to log', sparkLine(w.slice(0, 10).reverse().map(function (x) { return x.kg; }), PAL.ok)) +
+    tile('sleep', 'SLEEP', sl && (sl.asleep || sl.min) ? hmin(sl.asleep || sl.min) : '—', '', sl ? 'score ' + sl.score : 'no data', sparkLine(sl7, PAL.rem)) +
+    tile('yoga', 'STEPS', A.steps != null ? n0(A.steps) : '—', '', A.actMin + ' active min', sparkLine(st7, PAL.acc)) + '</div>';
   /* score calendar */
   var ym = HCAL.ym || today().slice(0, 7), y = +ym.slice(0, 4), mo = +ym.slice(5, 7) - 1, f1 = new Date(y, mo, 1), nd = new Date(y, mo + 1, 0).getDate(), lead = (f1.getDay() + 6) % 7;
   var metric = { score: ['Health', 'score'], food: ['Food', 'food'], sleep: ['Sleep', 'sleep'], move: ['Move', 'move'] }, cnt = { g: 0, o: 0, l: 0 }, logged = 0;
@@ -113,7 +112,7 @@ ROUTES.home = function () {
   h += '<section class="c"><div class="row sb"><div><span class="mk">YOUR HEALTH</span><div class="mh2">Score calendar</div></div><div class="mdate sm"><button data-act="hCal" data-ym="' + pm + '">‹</button><span>' + MON[mo] + ' ' + y + '</span><button data-act="hCal" data-ym="' + nm + '"' + (nm > today().slice(0, 7) ? ' disabled' : '') + '>›</button></div></div>' +
     '<div class="mchips">' + Object.keys(metric).map(function (m) { return '<button class="' + (HCAL.m === m ? 'on' : '') + '" data-act="hCalM" data-m="' + m + '">' + metric[m][0] + '</button>'; }).join('') + '</div>' +
     '<div class="mcal">' + ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(function (x) { return '<span class="l">' + x + '</span>'; }).join('') + cal + '</div>' +
-    '<div class="mleg"><span><i style="background:#3DD68C"></i>Good ' + cnt.g + '</span><span><i style="background:#F5B544"></i>Fair ' + cnt.o + '</span><span><i style="background:#FF5A5F"></i>Low ' + cnt.l + '</span><span>' + logged + ' days with data</span></div></section>';
+    '<div class="mleg"><span><i style="background:' + PAL.ok + '"></i>Good ' + cnt.g + '</span><span><i style="background:' + PAL.warn + '"></i>Fair ' + cnt.o + '</span><span><i style="background:' + PAL.bad + '"></i>Low ' + cnt.l + '</span><span>' + logged + ' days with data</span></div></section>';
   return h;
 };
 ACT.hDay = function (el) { var k = HK || today(); k = addDays(k, +el.getAttribute('data-d')); HK = k > today() ? today() : k; HMEAL = null; rerender(); };

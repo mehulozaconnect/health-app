@@ -85,8 +85,15 @@ var THEMES = [['glass', 'Glass', 'Frosted glass on bright colours', 0, '#FCE3D8'
 function katoriMigrate() { if (!DB.settings.katoriV2) { DB.settings.katoriV2 = 1; DB.settings.katoriG = 150; } }
 function themeOf() { katoriMigrate(); if (DB.settings.themeRotate) { var wkn = Math.floor((Date.now() / 86400000 + 3) / 7), pool = ['glass', 'gnight', 'gsunset', 'gocean', 'gmint']; DB.settings.theme = pool[wkn % pool.length]; } if (!DB.settings.themeV3) { DB.settings.themeV2 = 1; DB.settings.themeV3 = 1; DB.settings.theme = 'glass'; } var k = DB.settings.theme || 'glass'; return THEMES.filter(function (t) { return t[0] === k; })[0] || THEMES[0]; }
 function themeAccent() { return themeOf()[5]; }
+/* colours that change with light or dark themes (used inside page strings) */
+var PAL = { ok: '#3DD68C', warn: '#F5B544', bad: '#FF5A5F', acc: '#8FA6FF', rem: '#9B8CFF', lite: '#3a4a8f' };
+function setPal(dark) {
+  PAL = dark ? { ok: '#3DD68C', warn: '#F5B544', bad: '#FF5A5F', acc: '#8FA6FF', rem: '#9B8CFF', lite: '#3a4a8f' } : { ok: '#2E7D4F', warn: '#C0660F', bad: '#C23B3B', acc: '#3F6EA8', rem: '#7A5AA6', lite: '#A8C3D8' };
+  window.SC_OK = PAL.ok; window.SC_WARN = PAL.warn; window.SC_BAD = PAL.bad;
+}
 function applyTheme() {
   var t = themeOf(), d = document.documentElement;
+  setPal(!!t[3]);
   d.setAttribute('data-theme', t[8] ? 'glass' : t[0]); if (t[8]) d.setAttribute('data-skin', t[0]); else d.removeAttribute('data-skin'); if (t[3]) d.setAttribute('data-dark', ''); else d.removeAttribute('data-dark');
   var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', t[4]);
   native('setBars', t[4], !!t[3]);
