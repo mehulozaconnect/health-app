@@ -7,10 +7,13 @@ THEMES.unshift(['prakriti', 'Prakriti', 'Light sage and saffron, calm', 0, '#EEF
 function praHero(A, bp, sl, k, isT) {
   var y = dayA(addDays(k, -1)), d = A.score != null && y && y.score != null ? A.score - y.score : null;
   var now = new Date(), m = now.getHours() * 60 + now.getMinutes(), f = isT ? clamp((m - 360) / (22 * 60 - 360), 0, 1) : 1;
-  var g = A.score == null ? 'Log your first meal' : A.score >= 80 ? 'Great day' : A.score >= 70 ? 'Good day' : A.score >= 55 ? 'Fair day' : 'Tough day';
+  var early = dayEarly(k);
+  var g = A.score == null ? 'Log your first meal' : early ? 'Day in progress' : A.score >= 80 ? 'Great day' : A.score >= 70 ? 'Good day' : A.score >= 55 ? 'Fair day' : 'Tough day';
+  /* compare with yesterday only once today is nearly over (8 pm), or for a past day: earlier it would set half a day against a whole one */
+  if (isT && now.getHours() < 20) d = null;
   var q = function (lab, to, val, col, sub) { return '<button class="pq" data-act="go" data-to="' + to + '"><small>' + lab + '</small><b class="num"' + (col ? ' style="color:' + col + '"' : '') + '>' + val + '</b><em>' + sub + '</em></button>'; };
   var bpc = bp ? (bp.sys < 130 && bp.dia < 85 ? '' : bp.sys < 140 ? PAL.warn : PAL.bad) : '';
-  return '<section class="pday"><button class="psc" data-act="go" data-to="ins"><b class="num" style="color:' + hscol(A.score) + '">' + (A.score == null ? '—' : A.score) + '</b><span>' + g + (isT ? ' so far' : '') + (d != null ? '<br>' + (d > 0 ? 'up ' + d : d < 0 ? 'down ' + -d : 'same as') + ' on ' + (isT ? 'yesterday' : 'the day before') : '') + '</span></button>' +
+  return '<section class="pday"><span class="mk">' + (isT ? 'TODAY\'S HABITS · SO FAR' : 'HABITS THIS DAY') + '</span><button class="psc" data-act="go" data-to="ins"><b class="num" style="color:' + (early ? '#8A958D' : hscol(A.score)) + '">' + (A.score == null ? '—' : A.score) + '</b><span>' + g + (isT && !early ? ' so far' : '') + (early && A.score != null ? '<br>Builds up as you eat, move and drink water' : '') + (d != null ? '<br>' + (d > 0 ? 'up ' + d : d < 0 ? 'down ' + -d : 'same as') + ' on ' + (isT ? 'yesterday' : 'the day before') : '') + '</span></button>' +
     (isT ? '<div class="ppath"><i style="width:' + (f * 100).toFixed(1) + '%"></i><s style="left:' + (f * 100).toFixed(1) + '%"></s></div><div class="ppl"><span>6 am</span><span>now · ' + hm(Date.now()) + '</span><span>10 pm</span></div>' : '') +
     '<div class="pqs">' +
     q('Food', 'food', A.food == null ? '—' : A.food, '', A.n ? n0(A.kcal) + ' kcal' : 'not logged') +

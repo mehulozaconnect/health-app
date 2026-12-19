@@ -36,6 +36,8 @@ ACT.qlTo = function (el) { sheet(null); go(el.getAttribute('data-to')); };
 
 /* ---------- Home ---------- */
 var HK = null, HMEAL = null, HCAL = { m: 'score', ym: null };
+/* today before 2 pm: the day has barely started, so its score is shown as "in progress" (grey, no verdict, no comparison with a finished day) */
+function dayEarly(k) { return k === today() && new Date().getHours() < 14; }
 function hscol(s) { return s == null ? 'var(--mute)' : s >= 70 ? PAL.ok : s >= 55 ? PAL.warn : PAL.bad; }
 function hmin(m) { return Math.floor(m / 60) + 'h ' + pad(Math.round(m % 60)) + 'm'; }
 /* merged() is newest first: the latest reading of the day by default, the morning one with first=true */
@@ -60,7 +62,7 @@ ROUTES.home = function () {
     q('tr', 'SLEEP', 'sleep', A.sleep == null ? '—' : A.sleep, hscol(A.sleep), sl && (sl.asleep || sl.min) ? hmin(sl.asleep || sl.min) : 'no data') +
     q('bl', 'MOVE', 'yoga', A.move == null ? '—' : A.move, hscol(A.move), A.actMin + ' min' + (A.steps ? ' · ' + n0(A.steps) + ' steps' : '')) +
     q('br', 'BP', 'bp', bp ? bp.sys + '/' + bp.dia : '—', bp ? (bp.sys < 130 && bp.dia < 85 ? PAL.ok : bp.sys < 140 ? PAL.warn : PAL.bad) : 'var(--mute)', bp ? (dkey(new Date(bp.t)) === k ? hm(bp.t) : ago(bp.t)) : 'log a reading') +
-    '<button class="morb" data-act="go" data-to="ins" aria-label="Score breakdown"><svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="65" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="5"/><circle cx="70" cy="70" r="65" fill="none" stroke="' + hscol(A.score) + '" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (C * pct).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 70 70)"/></svg><b class="num">' + (A.score == null ? '—' : A.score) + '</b></button></section>';
+    '<button class="morb" data-act="go" data-to="ins" aria-label="Score breakdown"><svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="65" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="5"/><circle cx="70" cy="70" r="65" fill="none" stroke="' + (dayEarly(k) ? 'var(--mute)' : hscol(A.score)) + '" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (C * pct).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 70 70)"/></svg><b class="num">' + (A.score == null ? '—' : A.score) + '</b></button></section>';
   /* today's insight */
   if (isT) {
     var R7 = periodA(periodDays('7')), F = focusFor(R7, drags(R7)); todayCard(F); var T = todayCard.last || { good: [], bad: [], next: '' };
@@ -104,7 +106,7 @@ ROUTES.home = function () {
   var cal = '';
   for (i = 0; i < lead; i++) cal += '<span></span>';
   for (i = 1; i <= nd; i++) {
-    var dk = dkey(new Date(y, mo, i)), fut = dk > today(), v = fut ? null : dayA(dk)[metric[HCAL.m][1]];
+    var dk = dkey(new Date(y, mo, i)), fut = dk > today(), v = fut || (HCAL.m !== 'sleep' && dayEarly(dk)) ? null : dayA(dk)[metric[HCAL.m][1]];
     if (v != null) { logged++; if (v >= 70) cnt.g++; else if (v >= 55) cnt.o++; else cnt.l++; }
     cal += '<button class="mcd' + (dk === today() ? ' td' : '') + '"' + (fut ? ' disabled' : ' data-act="go" data-to="insday/' + dk + '"') + ' style="' + (v != null ? '--c:' + hscol(v) : '') + '"><b>' + i + '</b>' + (v != null ? '<i></i>' : '') + '</button>';
   }
