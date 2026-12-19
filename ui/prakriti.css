@@ -128,3 +128,17 @@ html[data-skin=prakriti] .slins p{color:#E3EEDD}
 .slweek .on i{outline:2px solid var(--ink);outline-offset:1px}
 .sltl{font-size:10px;text-anchor:middle;font-family:inherit}
 .slhelp p{margin-top:8px;font-size:14px;line-height:1.45}
+/* ===== health report ===== */
+.rflag{border-left:4px solid}
+.rflag.bad{border-left-color:#C23B3B}.rflag.warn{border-left-color:#C0660F}
+html[data-skin=midnight] .rflag.bad{border-left-color:#FF5A5F}html[data-skin=midnight] .rflag.warn{border-left-color:#F5B544}
+.rrc{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.rrc:first-of-type{border-top:0}
+.rrc>b{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--g2);color:var(--g);font-size:15px}
+.rt{font-weight:700;font-size:15px}
+.rrc .p{margin-top:3px}
+.rpr{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line);font-size:14px}
+.rpr:first-of-type,.mk+.rpr,.row+.rpr{border-top:0}
+.rpr small{display:block;font-size:12px;color:var(--mute);margin-top:2px}
+.rpr b{font-size:17px;text-align:right}
+.iswitch button{font-size:14px}

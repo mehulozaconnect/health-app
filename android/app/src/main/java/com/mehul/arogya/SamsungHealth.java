@@ -65,6 +65,8 @@ public class SamsungHealth {
         s.add(Permission.of(DataTypes.EXERCISE, AccessType.READ));
         s.add(Permission.of(DataTypes.SKIN_TEMPERATURE, AccessType.READ));
         s.add(Permission.of(DataTypes.FLOORS_CLIMBED, AccessType.READ));
+        s.add(Permission.of(DataTypes.IRREGULAR_HEART_RHYTHM_NOTIFICATION, AccessType.READ));
+        s.add(Permission.of(DataTypes.SLEEP_APNEA, AccessType.READ));
         return s;
     }
 
@@ -354,6 +356,24 @@ public class SamsungHealth {
                 }
                 o.put("skinReadings", sk.size());
             } catch (Exception e) { errs.put("skin temperature: " + msgOf(e)); }
+
+            /* the watch's irregular-rhythm alerts and sleep apnea checks (last year) */
+            try {
+                JSONArray ih = new JSONArray();
+                for (HealthDataPoint p : readAll(DataTypes.IRREGULAR_HEART_RHYTHM_NOTIFICATION.getReadDataRequestBuilder().setLocalTimeFilter(LocalTimeFilter.of(today.minusDays(365).atStartOfDay(), to)))) {
+                    Object st = null; try { st = p.getValue(DataType.IrregularHeartRhythmNotificationType.STATUS); } catch (Exception ignored) { }
+                    ih.put(new JSONObject().put("t", ms(p.getStartTime())).put("status", st == null ? "" : st.toString()));
+                }
+                o.put("irregular", ih);
+            } catch (Exception e) { errs.put("irregular rhythm: " + msgOf(e)); }
+            try {
+                JSONArray ap = new JSONArray();
+                for (HealthDataPoint p : readAll(DataTypes.SLEEP_APNEA.getReadDataRequestBuilder().setLocalTimeFilter(LocalTimeFilter.of(today.minusDays(365).atStartOfDay(), to)))) {
+                    Object st = null; try { st = p.getValue(DataType.SleepApneaType.DETECTED_SIGN); } catch (Exception ignored) { }
+                    ap.put(new JSONObject().put("t", ms(p.getStartTime())).put("sign", st == null ? "" : st.toString()));
+                }
+                o.put("apnea", ap);
+            } catch (Exception e) { errs.put("sleep apnea: " + msgOf(e)); }
 
             try {
                 JSONObject fl = new JSONObject();
