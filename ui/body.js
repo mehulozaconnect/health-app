@@ -156,9 +156,9 @@ function ppgAnalyze(S, ch) {
   if (ibi.length < 5) return { q: 0 };
   var md = median(ibi), ok = ibi.map(function (v) { return Math.abs(v - md) <= md * 0.2; });
   var good = ibi.filter(function (v, i) { return ok[i]; }), dif = [];
-  for (i = 1; i < ibi.length; i++) if (ok[i] && ok[i - 1] && Math.abs(ibi[i] - ibi[i - 1]) < md * 0.25) dif.push(ibi[i] - ibi[i - 1]);
+  for (i = 1; i < ibi.length; i++) if (ok[i] && ok[i - 1] && Math.abs(ibi[i] - ibi[i - 1]) < md * 0.15) dif.push(ibi[i] - ibi[i - 1]);
   var hr = Math.round(60000 / (good.reduce(function (a, b) { return a + b; }, 0) / good.length));
-  var hrv = dif.length >= 8 ? Math.round(Math.sqrt(dif.reduce(function (a, b) { return a + b * b; }, 0) / dif.length)) : null;
+  var hrv = dif.length >= 20 ? Math.round(Math.sqrt(dif.reduce(function (a, b) { return a + b * b; }, 0) / dif.length)) : null;
   /* breathing: the heart speeds up as you breathe in, so the beat-to-beat rhythm rises and falls with each breath */
   var br = null;
   if (good.length >= 20) {
@@ -190,7 +190,7 @@ function ppgBest(S) {
   c.sort(function (a, b) { return (b.q || 0) - (a.q || 0) || ((b.auto && b.auto.conf) || 0) - ((a.auto && a.auto.conf) || 0); });
   var r = c[0];
   /* beats agree with the repeating pattern: trust them; otherwise fall back to the pattern alone (heart rate, no HRV) */
-  if (r.hr && r.q >= 0.6 && (!r.auto || r.auto.conf < 0.3 || Math.abs(r.auto.hr - r.hr) <= 8)) return r;
+  if (r.hr && r.q >= 0.6 && (!r.auto || r.auto.conf < 0.3 || Math.abs(r.auto.hr - r.hr) <= 8)) { if (!r.auto || r.auto.conf < 0.5) r.hrv = null; return r; } /* HRV only from a clean, regular wave: a noisy one makes it read far too high */
   var au = c.map(function (x) { return x.auto; }).filter(function (a) { return a && a.conf >= 0.35 && a.hr >= 40 && a.hr <= 180; }).sort(function (a, b) { return b.conf - a.conf; })[0];
   if (au) return { hr: au.hr, hrv: null, br: null, q: 0.6, autoOnly: true };
   return { q: 0, diag: c };
