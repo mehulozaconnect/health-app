@@ -309,11 +309,18 @@ function recovery(k) {
   if (night && nb) { var dn = night - nb; parts.push([clamp(75 - dn * 7, 0, 100), 35]); why.push(dn >= 3 ? 'sleeping heart rate ' + night + ', up ' + Math.round(dn) + ' from your usual ' + Math.round(nb) : dn <= -2 ? 'sleeping heart rate ' + night + ', lower than your usual ' + Math.round(nb) : 'sleeping heart rate ' + night + ', normal for you'); }
   var s = sleepFor(k); if (s) { parts.push([s.score, 40]); why.push('you slept ' + hmin(s.asleep) + (s.scoreSrc === 'Phone' ? ' (phone)' : '')); }
   var f = DB.finger.filter(function (x) { return dkey(new Date(x.t)) === k && x.hrv; }).slice(-1)[0], fb = f ? fingerBase(f.t) : null;
-  if (f && fb) { parts.push([clamp(75 + (f.hrv - fb) / fb * 120, 0, 100), 25]); why.push('HRV ' + f.hrv + ' vs your usual ' + fb); }
+  /* Samsung's Energy Score already weighs sleep, sleeping HRV, sleeping heart rate and activity: when the watch has one for this morning, it is the recovery score.
+     The parts below only explain it; they are not added on top (that would count sleep twice). The finger check is the backup for mornings without one. */
+  var en = energyFor(k);
+  if (en != null) {
+    var eb = median(prev.map(energyFor).filter(function (x) { return x != null; }));
+    why.unshift('Samsung Energy Score ' + en + (eb ? (en >= eb + 3 ? ', above your usual ' + Math.round(eb) : en <= eb - 3 ? ', below your usual ' + Math.round(eb) : ', close to your usual ' + Math.round(eb)) : '') + ' (it includes your sleep HRV)');
+    parts = [[clamp(en, 0, 100), 1]];
+  } else if (f && fb) { parts.push([clamp(75 + (f.hrv - fb) / fb * 120, 0, 100), 25]); why.push('HRV ' + f.hrv + ' vs your usual ' + fb); }
   if (!parts.length) return null;
   var sc = Math.round(parts.reduce(function (a, p) { return a + p[0] * p[1]; }, 0) / parts.reduce(function (a, p) { return a + p[1]; }, 0));
   var adv = sc >= 75 ? 'Good day for the gym or a longer walk.' : sc >= 55 ? 'Keep today\'s workout moderate: a brisk walk or yoga.' : 'Keep today easy: a gentle walk or pranayama, no gym. Sleep early.';
-  return { score: sc, label: sc >= 75 ? 'Good' : sc >= 55 ? 'Fair' : 'Low', why: why, adv: adv, restBase: rb };
+  return { score: sc, label: sc >= 75 ? 'Good' : sc >= 55 ? 'Fair' : 'Low', why: why, adv: adv, restBase: rb, src: en != null ? 'energy' : 'mix' };
 }
 function bodyKeys(p) { var n = +p, out = []; for (var i = n - 1; i >= 0; i--) out.push(addDays(today(), -i)); return out; }
 function sd(a) { var m = avgOf(a); return m == null || a.length < 2 ? null : Math.sqrt(avgOf(a.map(function (x) { return (x - m) * (x - m); }))); }
@@ -381,7 +388,7 @@ ROUTES.body = function () {
   h += '<div class="iseg">' + [['7', 'Week'], ['30', 'Month'], ['90', '3 months'], ['365', 'Year']].map(function (p) { return '<button class="' + (BOD.p === p[0] ? 'on' : '') + '" data-act="bodP" data-p="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div>';
   var noData = !Object.keys(DB.bodyHist).length && !DB.finger.length && !(DB.phone && DB.phone.on);
   if (noData) return h + '<section class="c"><p class="p">Connect Samsung Health (More → AI, Samsung Health and backup) or do a finger check to see your recovery, sleep and heart here.</p><button class="mbtn mt" data-act="fingerOpen">Finger check</button></section>';
-  if (rc) h += '<section class="c"><div class="row sb"><div><span class="mk">RECOVERY THIS MORNING</span><div class="bgr" style="color:' + hscol(rc.score) + '">' + rc.label + ' · ' + rc.score + '</div></div><svg width="74" height="74" viewBox="0 0 74 74"><circle cx="37" cy="37" r="31" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="7"/><circle cx="37" cy="37" r="31" fill="none" stroke="' + hscol(rc.score) + '" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + (C * rc.score / 100).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 37 37)"/></svg></div><p class="p">' + esc(rc.why.join(', ').replace(/^./, function (c) { return c.toUpperCase(); })) + '. ' + rc.adv + '</p>' + (DB.finger.filter(function (f) { return dkey(new Date(f.t)) === today(); }).length ? '' : '<button class="lnk" data-act="fingerOpen">+ Add a finger check for HRV</button>') + '</section>';
+  if (rc) h += '<section class="c"><div class="row sb"><div><span class="mk">RECOVERY THIS MORNING</span><div class="bgr" style="color:' + hscol(rc.score) + '">' + rc.label + ' · ' + rc.score + '</div></div><svg width="74" height="74" viewBox="0 0 74 74"><circle cx="37" cy="37" r="31" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="7"/><circle cx="37" cy="37" r="31" fill="none" stroke="' + hscol(rc.score) + '" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + (C * rc.score / 100).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 37 37)"/></svg></div><p class="p">' + esc(rc.why.join(', ').replace(/^./, function (c) { return c.toUpperCase(); })) + '. ' + rc.adv + '</p>' + (rc.src === 'energy' || DB.finger.filter(function (f) { return dkey(new Date(f.t)) === today(); }).length ? '' : '<button class="lnk" data-act="fingerOpen">+ Add a finger check for HRV</button>') + '</section>';
   /* tiles */
   var rest = avgOf(K.map(function (x) { return x.rest; })), prevK = []; for (var i = 1; i <= +BOD.p; i++) prevK.push(bh(addDays(keys[0], -i)));
   var restP = avgOf(prevK.map(function (x) { return x.rest; }));
