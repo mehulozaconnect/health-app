@@ -492,7 +492,10 @@ ACT.nwMode = function () { DB.settings.noWatchMode = DB.settings.noWatchMode ===
     if (noWatchToday()) add += '<button class="mnw" data-act="go" data-to="nowatch">' + icon('watch', 14) + ' No watch today · using your phone</button>';
     add += sleepConfirmCard();
     var rc = recovery(today()); if (rc && new Date().getHours() < 12) add += '<button class="c mrec" data-act="go" data-to="body"><span class="mk">RECOVERY</span><b style="color:' + hscol(rc.score) + '">' + rc.label + ' · ' + rc.score + '</b><small>' + rc.adv + '</small></button>';
-    return add ? h.replace('<section class="mhero">', add + '<section class="mhero">') : h;
+    if (!add) return h;
+    /* the Midnight theme's home starts with .mhero, the Prakriti theme's with .pday: put the cards before whichever is there */
+    var at = h.indexOf('<section class="mhero">'); if (at < 0) at = h.indexOf('<section class="pday">');
+    return at < 0 ? h : h.slice(0, at) + add + h.slice(at);
   };
   var q0 = ACT.quickLog;
   ACT.quickLog = function () {
