@@ -68,8 +68,7 @@ class Ppg {
                                     b.set(CaptureRequest.CONTROL_AWB_LOCK, true);
                                     if (ffps != null) b.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, ffps);
                                     s.setRepeatingRequest(b.build(), null, h);
-                                    // after the exposure settles, lock it so the light level doesn't drift with the pulse
-                                    h.postDelayed(() -> { try { b.set(CaptureRequest.CONTROL_AE_LOCK, true); if (ses != null) ses.setRepeatingRequest(b.build(), null, h); } catch (Exception ignored) { } }, 1500);
+                                    // exposure keeps adjusting on its own: locking it before the finger is on the lens left the picture washed out
                                 } catch (Exception e) { sink.fail("camera"); }
                             }
                             @Override public void onConfigureFailed(CameraCaptureSession s) { sink.fail("camera"); }

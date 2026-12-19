@@ -127,10 +127,11 @@ function movAvg(a, w) { var o = [], s = 0, q = []; for (var i = 0; i < a.length;
 function centred(a, w) { var h = Math.floor(w / 2), o = []; for (var i = 0; i < a.length; i++) { var s = 0, n = 0; for (var j = Math.max(0, i - h); j <= Math.min(a.length - 1, i + h); j++) { s += a[j]; n++; } o.push(s / n); } return o; }
 function median(a) { var b = a.slice().sort(function (x, y) { return x - y; }); return b.length ? (b.length % 2 ? b[(b.length - 1) / 2] : (b[b.length / 2 - 1] + b[b.length / 2]) / 2) : null; }
 /* samples: [[ms, red, green], …] → { hr, hrv (RMSSD ms), br (breaths/min), q (0–1), ibi } */
-function ppgAnalyze(S) {
+function ppgAnalyze(S, ch) {
+  ch = ch || 1;
   if (S.length < 60) return null;
   var t0 = S[0][0], t1 = S[S.length - 1][0], FS = 30, n = Math.floor((t1 - t0) / 1000 * FS), x = [], j = 0;
-  for (var i = 0; i < n; i++) { var t = t0 + i * 1000 / FS; while (j < S.length - 2 && S[j + 1][0] < t) j++; var a = S[j], b = S[j + 1], f = b[0] === a[0] ? 0 : (t - a[0]) / (b[0] - a[0]); x.push(a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, f))); }
+  for (var i = 0; i < n; i++) { var t = t0 + i * 1000 / FS; while (j < S.length - 2 && S[j + 1][0] < t) j++; var a = S[j], b = S[j + 1], f = b[0] === a[0] ? 0 : (t - a[0]) / (b[0] - a[0]); x.push(a[ch] + (b[ch] - a[ch]) * Math.max(0, Math.min(1, f))); }
   var base = centred(x, FS), d = x.map(function (v, i) { return -(v - base[i]); }), sm = centred(d, 5);
   /* peaks: highest point within ±0.27 s, above a share of the local swing */
   var W = 8, amp = [], peaks = [];
@@ -169,6 +170,36 @@ function ppgAnalyze(S) {
     var mins = (T - ts[0]) / 60000; if (mins > 0.5) { br = Math.round(cnt / mins); if (br < 6 || br > 26) br = null; }
   }
   return { hr: hr, hrv: hrv, br: br, q: Math.round(good.length / ibi.length * 100) / 100, n: ibi.length, ibi: ibi };
+}
+/* heart rate from how the wave repeats itself: works even when single beats are hard to pick out */
+function ppgAuto(S, ch) {
+  if (S.length < 150) return null;
+  var t0 = S[0][0], t1 = S[S.length - 1][0], FS = 30, n = Math.floor((t1 - t0) / 1000 * FS), x = [], j = 0;
+  for (var i = 0; i < n; i++) { var t = t0 + i * 1000 / FS; while (j < S.length - 2 && S[j + 1][0] < t) j++; var a = S[j], b = S[j + 1], f = b[0] === a[0] ? 0 : (t - a[0]) / (b[0] - a[0]); x.push(a[ch] + (b[ch] - a[ch]) * Math.max(0, Math.min(1, f))); }
+  var base = centred(x, 45), d = centred(x.map(function (v, i) { return v - base[i]; }), 5), e0 = d.reduce(function (s, v) { return s + v * v; }, 0);
+  if (!e0) return null;
+  var best = 0, bl = 0, R = [];
+  for (var L = 0; L <= 46; L++) { var s2 = 0; for (i = 0; i + L < d.length; i++) s2 += d[i] * d[i + L]; R[L] = s2 / e0 * d.length / (d.length - L); }
+  for (L = 9; L <= 45; L++) if (R[L] > R[L - 1] && R[L] >= R[L + 1] && R[L] > best) { best = R[L]; bl = L; }
+  if (!bl) return null;
+  var den = R[bl - 1] - 2 * R[bl] + R[bl + 1], off = den ? 0.5 * (R[bl - 1] - R[bl + 1]) / den : 0;
+  return { hr: Math.round(60 * FS / (bl + off)), conf: Math.round(best * 100) / 100, swing: Math.round(Math.sqrt(e0 / d.length) * 100) / 100 };
+}
+function ppgBest(S) {
+  var c = [1, 2].map(function (ch) { var r = ppgAnalyze(S, ch) || { q: 0 }, a = ppgAuto(S, ch); r.ch = ch; r.auto = a; return r; });
+  c.sort(function (a, b) { return (b.q || 0) - (a.q || 0) || ((b.auto && b.auto.conf) || 0) - ((a.auto && a.auto.conf) || 0); });
+  var r = c[0];
+  /* beats agree with the repeating pattern: trust them; otherwise fall back to the pattern alone (heart rate, no HRV) */
+  if (r.hr && r.q >= 0.6 && (!r.auto || r.auto.conf < 0.3 || Math.abs(r.auto.hr - r.hr) <= 8)) return r;
+  var au = c.map(function (x) { return x.auto; }).filter(function (a) { return a && a.conf >= 0.35 && a.hr >= 40 && a.hr <= 180; }).sort(function (a, b) { return b.conf - a.conf; })[0];
+  if (au) return { hr: au.hr, hrv: null, br: null, q: 0.6, autoOnly: true };
+  return { q: 0, diag: c };
+}
+function ppgDiag(S, r) {
+  if (!S || S.length < 2) return 'no frames received';
+  var secs = (S[S.length - 1][0] - S[0][0]) / 1000, fps = Math.round(S.length / Math.max(1, secs)), mr = Math.round(avgOf(S.map(function (s) { return s[1]; }))), mg = Math.round(avgOf(S.map(function (s) { return s[2]; })));
+  var a = (r && r.diag) ? r.diag.map(function (x) { return x.auto ? x.auto.conf + '/' + x.auto.swing : '–'; }).join(' ') : '';
+  return fps + ' fps · red ' + mr + ' · green ' + mg + ' · ' + S.length + ' frames' + (a ? ' · ' + a : '');
 }
 function isFinger(s) { return s[1] > 60 && s[1] > s[2] * 1.6; }
 
@@ -240,7 +271,7 @@ window.onPpg = function (batch) {
     var v = W.map(function (s) { return -s[1]; }), b = centred(v, 30), d = v.map(function (x, i) { return x - b[i]; }), mn = Math.min.apply(null, d), mx = Math.max.apply(null, d), rg = mx - mn || 1;
     el.setAttribute('points', d.map(function (x, i) { return (i / (d.length - 1) * 358).toFixed(1) + ',' + (54 - (x - mn) / rg * 48).toFixed(1); }).join(' '));
   }
-  if (FG.S.length >= 300 && FG.S.length % 30 < batch.length) { var r = ppgAnalyze(FG.S.slice(-300)); if (r && r.hr && r.q > 0.6) FG.hr = r.hr; }
+  if (FG.S.length >= 300 && FG.S.length % 30 < batch.length) { var r = ppgBest(FG.S.slice(-300)); if (r && r.hr) FG.hr = r.hr; }
   var hrEl = document.getElementById('fgHr'), lf = document.getElementById('fgLeft'), arc = document.getElementById('fgArc');
   if (hrEl) hrEl.textContent = FG.hr || '··';
   if (lf) lf.textContent = FG.finger ? 'bpm · ' + Math.max(0, Math.ceil((60000 - FG.goodMs) / 1000)) + ' s left' : 'cover the camera';
@@ -250,9 +281,9 @@ window.onPpg = function (batch) {
 };
 function fgDone() {
   var S = FG.S; native('ppgStop'); FG.run = false;
-  var r = ppgAnalyze(S);
-  if (!r || !r.hr || r.q < 0.6) { FG = null; rerender(); sheet('<h2>That reading wasn\'t steady</h2><p class="p">The pulse was hard to see. Rest your hand on a table, cover the lens and flash with the pad of your finger without pressing hard, and stay still.</p><button class="btn mt" data-act="fgAgain">Try again</button>'); return; }
-  DB.finger.push({ t: Date.now(), hr: r.hr, hrv: r.q >= 0.8 ? r.hrv : null, br: r.br, q: r.q });
+  var r = ppgBest(S), dg = ppgDiag(S, r);
+  if (!r || !r.hr) { FG = null; rerender(); var mr = avgOf(S.map(function (s) { return s[1]; })) || 0; sheet('<h2>That reading wasn\'t steady</h2><p class="p">' + (mr > 245 ? 'The picture was too bright to see the pulse. Rest the finger lightly on the lens without pressing.' : mr < 90 ? 'Too little light came through. Make sure the fingertip covers the flash as well as the lens.' : 'The pulse was hard to see. Rest your hand on a table, cover the lens and flash with the pad of your finger without pressing hard, and stay still.') + '</p><button class="btn mt" data-act="fgAgain">Try again</button><p class="l mt" style="font-size:11px">' + esc(dg) + '</p>'); return; }
+  DB.finger.push({ t: Date.now(), hr: r.hr, hrv: !r.autoOnly && r.q >= 0.8 ? r.hrv : null, br: r.br, q: r.q, d: dg });
   if (DB.finger.length > 500) DB.finger = DB.finger.slice(-500);
   save(); feel('done'); FG = null; rerender();
 }
