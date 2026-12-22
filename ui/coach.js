@@ -107,7 +107,7 @@ ACT.cpStart = function (el) {
   var k = el.getAttribute('data-k'), t = cdayTpl(k), items = cItems(t);
   if (!items.length) return;
   (DB.clog[k] = DB.clog[k] || {}).tpl = t.id; save();
-  exStart(items, 'cp-' + k, t.name);
+  WX_SETS = true; try { exStart(items, 'cp-' + k, t.name); } finally { WX_SETS = false; }
 };
 ACT.cpSwap = function (el) { DB.cmove = DB.cmove || {}; DB.cmove[today()] = el.getAttribute('data-to'); save(); toast('Swapped to yoga for today'); rerender(); };
 ACT.cpEx = function (el) {
@@ -183,6 +183,7 @@ ACT.cpDone = function () { sheet(null); go('cplan'); };
   var r0 = ROUTES.exrun;
   ROUTES.exrun = function () {
     var h = r0.apply(this, arguments);
+    if (XS && !XS.done) h = h.replace('<div class="xr-ctl">', '<div class="xr-dock"><div class="xr-ctl">').replace('<button class="lnk ctr" data-act="xsCtl" data-a="stop">Stop and save</button>', '<button class="xr-stop" data-act="xsCtl" data-a="stop">■ Stop and save</button></div>');
     if (XS && XS.done && XS.tag && /^cp-/.test(XS.tag)) { var k = XS.tag.slice(3); if (cdayTpl(k).type === 's' || (DB.clog[k] && CTPL[DB.clog[k].tpl] && CTPL[DB.clog[k].tpl].type === 's')) h = h.replace('<button class="btn big" data-act="xsClose">Done</button>', '<button class="btn big" data-act="cpLogNow" data-k="' + k + '">Log your sets</button><button class="lnk ctr" data-act="xsClose">Skip</button>'); }
     return h;
   };

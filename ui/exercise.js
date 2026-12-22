@@ -424,7 +424,9 @@ function wxPlan(k) { var W = WX[k], c = wx(k); return c.sets + ' × ' + (W[3] ==
 function wxRest(cat) { return ((DB.wxRest || {})[cat]) || WCAT[cat].rest; }
 /* rep guide: each rep = inhale on the easy half, exhale on the effort; pulls and lifts start with the exhale */
 var WPULL = { pulldown: 1, row: 1, curl: 1, brow: 1, bcurl: 1, bpull: 1, bridge: 1, bpress: 0 };
-function wxTempo() { var t = DB.wxTempo || {}; return { on: t.on !== false, in: t.in || 2, out: t.out || 2 }; }
+/* rep-by-rep breathing guide is off unless turned on: strength sets wait for Done, with a rest timer between */
+var WX_SETS = false;
+function wxTempo() { var t = DB.wxTempo || {}; return { on: !WX_SETS && t.on === true, in: t.in || 2, out: t.out || 2 }; }
 function wxSec(k) { var W = WX[k], c = wx(k), T = wxTempo(), work = W[3] === 'time' ? c.n : c.n * (T.on ? T.in + T.out : 3) * (W[9] ? 2 : 1); return 8 + c.sets * work + (c.sets - 1) * wxRest(W[1]) + wxRest(W[1]); }
 function wxLast(k) { var l = (DB.wxLast || {})[k]; return l ? l.sets + ' × ' + l.n + (WX[k][3] === 'time' ? ' s' : '') + (l.kg ? ' · ' + l.kg + ' kg' : '') + ' on ' + new Date(l.t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : ''; }
 /* what was done (with edits made during the session), and remember it as "last time" */
