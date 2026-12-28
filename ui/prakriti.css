@@ -188,3 +188,13 @@ html[data-skin=midnight] .rflag.bad{border-left-color:#FF5A5F}html[data-skin=mid
 .cbars{display:flex;align-items:flex-end;gap:10px;height:130px;margin-top:12px}
 .cbars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%}
 .cbars i{width:100%;border-radius:8px 8px 4px 4px;display:block}.cbars span{font-size:10.5px;font-weight:600;color:var(--mute)}.cbars small{font-size:11px;font-weight:700}
+/* ===== BP at a glance ===== */
+.bpcols{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.bpc{display:flex;flex-direction:column;align-items:flex-start;gap:4px;background:var(--card2,#F6F8F2);border-radius:16px;padding:10px}
+.bpc b{font-size:21px;line-height:1.1}.bpc small{font-size:11px;color:var(--mute)}.bpc .chip{font-size:10.5px;padding:2px 7px}
+.bpt{font-style:normal;font-weight:700}
+.bprow{display:flex;align-items:center;gap:10px;padding:11px 0 0;margin-top:10px;border-top:1px solid var(--line)}
+.bprow b{font-size:14px}.bprow small{display:block;font-size:12px;color:var(--mute);margin-top:2px}.bprow .num{font-size:20px}
+.bphome{display:block;width:100%;text-align:left;color:var(--ink);cursor:pointer}
+.bph{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.bph span{display:flex;flex-direction:column}.bph small{font-size:11.5px;color:var(--mute);font-weight:600}.bph b{font-size:22px}
