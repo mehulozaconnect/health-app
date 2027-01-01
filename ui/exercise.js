@@ -75,7 +75,9 @@ ACT.fAdj = function (el) {
 function fcell(f, v) { return '<div class="scell"><button class="sup" data-act="fAdj" data-f="' + f + '" data-d="1" aria-label="More">▲</button><b>' + v + '</b><button class="sup" data-act="fAdj" data-f="' + f + '" data-d="-1" aria-label="Less">▼</button></div>'; }
 
 /* ---------- the script the player speaks ---------- */
-function exSound() { return DB.settings.exSound || 'beep'; }
+/* the voice calls out Inhale / Hold / Exhale by default (beep only if chosen) */
+function exSound() { if (!DB.settings.exSoundV2) { DB.settings.exSoundV2 = 1; DB.settings.exSound = 'voice'; } return DB.settings.exSound || 'voice'; }
+var WHOLD = { plank: 1, superman: 1, wallsit: 1, sideplank: 1 };
 function vKey(say) { var t = (DB.settings.gvoice || 'Kore') + '|' + say, h = 5381; for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return 'v' + (h >>> 0).toString(36); }
 function introSec(t) { return Math.max(6, Math.round(t.split(' ').length * 0.42 + 2.5)); }
 var PHT = { in: 'Inhale', hold: 'Hold', out: 'Exhale', hold2: 'Hold', fast: 'Go', rest: 'Relax' };
@@ -131,7 +133,7 @@ function buildSteps(items) {
   out.push({ ph: 'end', sec: 4, say: 'Well done', title: 'Well done', sub: 'Session complete', hint: 'Saved to Activity', img: lastImg, item: '' });
   /* sound: a beep at every step, or the voice saying only Inhale / Hold / Exhale (beep for everything else) */
   var V = exSound() === 'voice', W3 = { in: 'Inhale', out: 'Exhale', hold: 'Hold', hold2: 'Hold' };
-  out.forEach(function (s) { s.say = V ? (W3[s.ph] || '') : ''; s.clip = s.say ? vKey(s.say) : ''; if (s.pre) s.pre = ''; });
+  out.forEach(function (s) { s.say = V ? (W3[s.ph] || (s.ph === 'work' && s.wk && WHOLD[s.wk] ? 'Hold' : '')) : ''; s.clip = s.say ? vKey(s.say) : ''; if (s.pre) s.pre = ''; });
   return out;
 }
 
