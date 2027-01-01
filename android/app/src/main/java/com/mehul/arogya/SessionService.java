@@ -56,7 +56,7 @@ public class SessionService extends Service {
     private boolean voice = true;
     private int idx = -1;
     private long stepStart = 0, pausedAt = 0, startedWall = 0;
-    private boolean paused = false, finished = false;
+    private boolean paused = false, finished = false, callPaused = false;
     private int preSaid = -1;
     private final JSONObject itemSec = new JSONObject();
 
@@ -238,7 +238,7 @@ public class SessionService extends Service {
     private void togglePause() {
         if (finished) return;
         if (!paused) { paused = true; pausedAt = SystemClock.elapsedRealtime(); stopAudio(); }
-        else { paused = false; stepStart += SystemClock.elapsedRealtime() - pausedAt; sayStep(); }
+        else { paused = false; callPaused = false; stepStart += SystemClock.elapsedRealtime() - pausedAt; sayStep(); }
         try { getSystemService(NotificationManager.class).notify(NID, notif()); } catch (Exception ignored) { }
     }
 
@@ -290,7 +290,11 @@ public class SessionService extends Service {
         try {
             if (on) {
                 afr = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
-                        .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()).build();
+                        .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                        /* a call (or anything else that takes the speaker) pauses the session; you resume it yourself */
+                        .setOnAudioFocusChangeListener(fc -> {
+                            if ((fc == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT || fc == AudioManager.AUDIOFOCUS_LOSS) && !paused && !finished && steps != null) { h.post(() -> { if (!paused) { callPaused = true; togglePause(); } }); }
+                        }, h).build();
                 am.requestAudioFocus(afr);
             } else if (afr != null) { am.abandonAudioFocusRequest(afr); afr = null; }
         } catch (Exception ignored) { }
@@ -307,7 +311,7 @@ public class SessionService extends Service {
         Notification.Builder b = new Notification.Builder(this, CH)
                 .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                 .setContentTitle(name + (t.isEmpty() ? "" : " · " + t))
-                .setContentText(paused ? "Paused" : sub)
+                .setContentText(paused ? (callPaused ? "Paused for your call · tap Resume" : "Paused") : sub)
                 .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
                 .setCategory(Notification.CATEGORY_PROGRESS)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)

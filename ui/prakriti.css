@@ -198,3 +198,17 @@ html[data-skin=midnight] .rflag.bad{border-left-color:#FF5A5F}html[data-skin=mid
 .bphome{display:block;width:100%;text-align:left;color:var(--ink);cursor:pointer}
 .bph{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .bph span{display:flex;flex-direction:column}.bph small{font-size:11.5px;color:var(--mute);font-weight:600}.bph b{font-size:22px}
+/* ===== now-playing bar above the menu ===== */
+#mini{position:fixed;left:14px;right:14px;bottom:86px;z-index:40;display:none;align-items:center;gap:8px;background:#2F4A37;color:#fff;border-radius:18px;padding:8px 8px 8px 12px;box-shadow:0 8px 22px rgba(0,0,0,.28)}
+html[data-skin=midnight] #mini{background:#1C2547}
+.mpmain{flex:1;display:flex;align-items:center;gap:10px;min-width:0;background:none;border:0;color:inherit;text-align:left;font:inherit;padding:0;cursor:pointer}
+.mpmain b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mpmain small{display:block;font-size:12px;opacity:.8;margin-top:1px}
+.mpmain .f1{min-width:0}
+.mpdot{width:10px;height:10px;border-radius:50%;background:#7EE2A8;flex:none;animation:mpp 1.4s ease-in-out infinite}
+.mpdot.p{background:#F2B36B;animation:none}
+@keyframes mpp{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.mpdot{animation:none}}
+.mpb{width:42px;height:42px;border-radius:14px;border:0;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;font-size:15px;cursor:pointer;flex:none}
+.mpb.st{color:#FFB4A8}
+body.hasmini #app{padding-bottom:150px}
