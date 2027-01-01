@@ -32,6 +32,7 @@ public class ReminderActivity extends Activity {
     private Ringtone tone;
     private Vibrator vib;
     private final Handler h = new Handler(Looper.getMainLooper());
+    private long born = android.os.SystemClock.elapsedRealtime();
     private String keys, date;
     private boolean water;
 
@@ -146,12 +147,21 @@ public class ReminderActivity extends Activity {
             if (vib != null) vib.vibrate(VibrationEffect.createWaveform(water ? new long[]{0, 300, 200, 300} : new long[]{0, 500, 400, 500, 400, 500}, -1));
         } catch (Exception ignored) { }
         h.postDelayed(this::quiet, water ? 8000 : 30000);
-        if (water) h.postDelayed(() -> { if (!isFinishing()) finish(); }, 120000); // ring for half a minute, then stay quietly on screen
+        h.postDelayed(() -> { if (!isFinishing()) { quiet(); finish(); } }, 90000);
     }
 
     private void quiet() {
         try { if (tone != null) tone.stop(); } catch (Exception ignored) { }
         try { if (vib != null) vib.cancel(); } catch (Exception ignored) { }
+        try { getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); } catch (Exception ignored) { } // let the screen sleep as usual
+    }
+
+    /* the card never stays up: it closes after 90 seconds or as soon as the screen goes off,
+       and the notification stays on the lock screen and in the shade to open it again */
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (!isFinishing() && !isChangingConfigurations() && android.os.SystemClock.elapsedRealtime() - born > 4000) { quiet(); finish(); }
     }
 
     private void addWater(int ml) {
